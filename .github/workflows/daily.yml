@@ -1,0 +1,37 @@
+name: daily
+
+# Runs the daily One Piece card routine in the cloud, even with the PC off:
+# refreshes USD reference prices into cards/prices.csv, scores drops, and
+# commits the state back. 08:00 America/Los_Angeles = 16:00/17:00 UTC.
+# Morning summary lands as a workflow run you can read in the GitHub app.
+
+on:
+  schedule:
+    - cron: "0 16 * * *"   # 08:00 PST (GitHub cron is UTC; LA is UTC-8 in winter)
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  daily:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Refresh USD reference prices
+        run: python3 card-price/prices.py update --dir cards
+      - name: Score drops
+        run: python3 card-scout/scout.py score --dir cards || true
+      - name: Binder value snapshot
+        run: python3 card-collect/binder.py --dir cards value | tee cards/value-latest.txt
+      - name: Commit state back
+        run: |
+          git config user.name "card-skill-op-jp bot"
+          git config user.email "bot@localhost"
+          git add cards/prices.csv cards/drops.json cards/value-latest.txt cards/state cards/cache 2>/dev/null || true
+          git diff --cached --quiet || git commit -m "daily: prices + drops + value $(date -u +%Y-%m-%d_%H:%M)"
+          git push
