@@ -1,0 +1,5 @@
+Collection value, 2026-12-17 (latest price per item from cards/prices.csv)
+
+No priced items yet.
+
+Market prices are what copies trade for, not what you would get: fees and postage come off (resale.py fees). Not financial advice.
