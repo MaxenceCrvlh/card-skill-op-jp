@@ -22,6 +22,10 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Ensure a watchlist exists
+        run: |
+          mkdir -p cards
+          [ -f cards/watchlist.txt ] || printf '# cards I want\nOP01-120\nOP01-121\n' > cards/watchlist.txt
       - name: Refresh USD reference prices
         run: python3 card-price/prices.py update --dir cards
       - name: Score drops
@@ -32,6 +36,7 @@ jobs:
         run: |
           git config user.name "card-skill-op-jp bot"
           git config user.email "bot@localhost"
-          git add cards/prices.csv cards/drops.json cards/value-latest.txt cards/state cards/cache 2>/dev/null || true
+          git add -f cards/prices.csv cards/drops.json cards/value-latest.txt 2>/dev/null || true
+          git add -f cards/state 2>/dev/null || true
           git diff --cached --quiet || git commit -m "daily: prices + drops + value $(date -u +%Y-%m-%d_%H:%M)"
           git push
