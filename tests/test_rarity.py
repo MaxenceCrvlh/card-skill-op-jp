@@ -65,7 +65,8 @@ class Logic(unittest.TestCase):
 
     def test_priced_row_prefers_manga_then_parallel_then_regular(self):
         rows = fixture("sets_card_OP01-120.json") if False else None  # card rows live in card-price fixtures
-        rows = json.load(open(os.path.join(FIX, "card-price", "sets_card_OP01-120.json"), encoding="utf-8"))
+        with open(os.path.join(FIX, "card-price", "sets_card_OP01-120.json"), encoding="utf-8") as fh:
+            rows = json.load(fh)
         p = chase.priced_row(rows)
         self.assertEqual((p["card_name"], p["market_price"]), ("Shanks (Parallel) (Manga) (Alternate Art)", 1532.8))
         p = chase.priced_row(rows, prefer="regular")

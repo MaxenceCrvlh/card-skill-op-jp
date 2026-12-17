@@ -4,11 +4,12 @@ description: >-
   Grader. Checks a One Piece card's condition from photos and predicts the
   grade it could get: measures the borders for centering (front and back,
   against PSA's and CGC's published limits), walks corners, edges and surface
-  with a checklist, and works out whether grading is worth the fee or the card
-  should be sold raw. An estimate, not a grade. Use when the user says "what
-  would this grade", "is this a PSA 10", "check the centering", "should I
-  grade this", "is it worth grading", "grade or sell raw", "check my card's
-  condition", or sends card photos and asks about grading.
+  with a checklist, and works out whether grading is worth the fee or the
+  card should be sold raw (in Japan, on Mercari, in yen). An estimate, not a
+  grade. Use when the user says "what would this grade", "is this a PSA 10",
+  "check the centering", "should I grade this", "is it worth grading", "grade
+  or sell raw", "check my card's condition", or sends card photos and asks
+  about grading.
 argument-hint: "[card name or photo]"
 ---
 
@@ -23,7 +24,7 @@ promises a grade: PSA or CGC decide that with the card in hand.
 ```bash
 python3 "${CLAUDE_SKILL_DIR}/grade.py" centering --front 41 34 38 36 --back 40 32 37 35 --precision 1
 python3 "${CLAUDE_SKILL_DIR}/grade.py" centering --front 2.1 1.6 2.0 1.8 --grader all
-python3 "${CLAUDE_SKILL_DIR}/grade.py" worth --raw 1532.80 --g10 4800 --g9 1450 --p10 0.35 --p9 0.45 --fee 25 --ship 40
+python3 "${CLAUDE_SKILL_DIR}/grade.py" worth --raw 153280 --g10 480000 --g9 145000 --p10 0.35 --p9 0.45 --fee 2500 --ship 4000
 python3 "${CLAUDE_SKILL_DIR}/grade.py" standards      # centering limits, with sources
 python3 "${CLAUDE_SKILL_DIR}/grade.py" fees           # PSA fee table, date checked
 ```
@@ -34,7 +35,7 @@ python3 "${CLAUDE_SKILL_DIR}/grade.py" fees           # PSA fee table, date chec
 | --- | --- |
 | `standards.json` (this folder) | PSA and CGC centering limits per grade and PSA's fee table, with source URLs and the date checked |
 | `cards/config.json` | `grade.grader` (PSA or CGC), and optionally `grade.ship_usd` and `grade.sell_fee_pct` (both default 0) |
-| `cards/prices.csv` | read by you, not the tool: raw and graded prices from `/card-price` |
+| `cards/prices.csv` | read by you, not the tool: raw and graded prices from `/card-price` — the yen rows (mercari-sold) are the JP market, the USD rows the OPTCG reference |
 
 It writes nothing. Record a grade the card comes back with in `/card-collect`.
 
@@ -106,9 +107,13 @@ whether a speck is dust or damage, and anything outside the frame.
 Turn the range into chances that add up to 1 or less (for example 0.35 for a
 10, 0.45 for a 9, 0.15 for an 8). PSA's population report for the card (how
 many copies got each grade) is a fair starting point; then move the chances
-with what you saw. Get the prices from `/card-price` or sold listings, the
-same condition and grader for each. Raw prices come from the OPTCG API market
-price (`optcg-market`, USD); graded prices come from sold listings you read.
+with what you saw. In the JP market, get the prices from `/card-price` or sold
+listings you read on Mercari (yen rows) — the same condition and grader for
+each. The tool treats money as plain numbers, so pass yen amounts and the
+arithmetic is identical; the PSA fee table in `standards.json` is PSA's USD
+menu, so for a Japanese submission check PSA Japan's current fees and pass
+`--fee` and `--ship` yourself. Raw prices from the OPTCG API market are USD
+(`optcg-market`); yen rows from Mercari sold are the better JP market.
 
 ```bash
 python3 "${CLAUDE_SKILL_DIR}/grade.py" worth --raw R --g10 P10 --g9 P9 --g8 P8 --p10 a --p9 b --p8 c --ship S
@@ -135,23 +140,23 @@ PSA: centering allows up to GEM-MT 10 (front up to 55/45, back up to 75/25).
   - the measuring error (+/- 1 per border) could move the cap: between MINT 9 and GEM-MT 10
 ```
 
-OPTCG API market on 2026-12-16: raw manga $1,532.80 (the regular printing of
+OPTCG API market on 2026-12-17: raw manga $1,532.80 (the regular printing of
 the same card is $4.18 — the manga art is where the money is). Graded prices
-below are example sold-listing numbers, not API data. With a clean front, one
-possible speck on a back corner and centering on the line, the chances here
-are a judgement call: 35% for a 10, 45% a 9, 15% an 8, the rest valued as
-lower:
+below are example sold-listing numbers read in yen on Mercari, not API data.
+With a clean front, one possible speck on a back corner and centering on the
+line, the chances here are a judgement call: 35% for a 10, 45% a 9, 15% an 8,
+the rest valued as lower:
 
 ```
-$ grade.py worth --raw 1532.80 --g10 4800 --g9 1450 --g8 1200 --p10 0.35 --p9 0.45 --p8 0.15 --rest 900 --ship 40
+$ grade.py worth --raw 153280 --g10 480000 --g9 145000 --g8 120000 --p10 0.35 --p9 0.45 --p8 0.15 --rest 90000 --ship 4000 --fee 35000
 outcome       chance   sells for       fee     you net      vs raw  level
-grade 10         35%      $4,800      $349      $4,411   $2,878.20  Super Express
-grade 9          45%      $1,450      $349      $1,061    -$471.80  Super Express
-grade 8          15%      $1,200      $349        $811    -$721.80  Super Express
-lower grade       5%        $900      $349        $511  -$1,021.80  Super Express
+grade 10         35%     ¥480,000    ¥35,000    ¥441,000   +¥287,720  Super Express
+grade 9          45%     ¥145,000    ¥35,000    ¥106,000    -¥47,280  Super Express
+grade 8          15%     ¥120,000    ¥35,000     ¥81,000    -¥72,280  Super Express
+lower grade       5%      ¥90,000    ¥35,000     ¥51,000   -¥102,280  Super Express
 
-Sell raw: $1,532.80. Grade: $2,168.50 expected.
-Grading comes out ahead by $635.70 on average,
+Sell raw: ¥153,280. Grade: ¥216,850 expected.
+Grading comes out ahead by ¥63,570 on average,
 and 65% of the time you end up with less than selling raw.
 ```
 
@@ -169,8 +174,9 @@ anything to a grader.
 
 - An estimate from photos. Graders see the card under light and magnification and judge the whole card; centering only caps the grade.
 - PSA's and CGC's figures in `standards.json` were checked on 2026-12-02 (sources inside). psacard.com refuses automated readers, so PSA's were read from a page that reproduces them; check the PSA page before relying on a borderline call. Beckett is left out: its page could not be read and guides disagree.
-- PSA's fees were checked on 2026-12-02 from two guides that quote PSA's menu. PSA has paused, reopened and repriced levels several times in 2026: check current at psacard.com before you submit. Shipping, insurance and tax are extra.
+- PSA's fee table was checked on 2026-12-02 from two guides that quote PSA's menu, in USD. PSA has paused, reopened and repriced levels several times in 2026: check current at psacard.com (or PSA Japan for a Japanese submission) before you submit. Shipping, insurance and tax are extra; in Japan, postage both ways is a Japan Post label — see /card-ship.
 - Not financial advice. Prices move during the weeks a card is away, in both directions.
 - One Piece and the One Piece Card Game are trademarks of Eiichiro Oda /
   Shueisha / Toei Animation / Bandai Namco Entertainment. Not affiliated with
-  the OPTCG API, TCGplayer, PSA, CGC or any store named.
+  the OPTCG API, Mercari, suruga-ya, Japan Post, TCGplayer, eBay, PSA, CGC or
+  any store named.

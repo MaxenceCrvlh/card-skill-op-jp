@@ -3,12 +3,12 @@
   "label": "ESTIMATES from a community count of 1,000 Romance Dawn (OP-01) booster packs",
   "set": "OP-01",
   "name": "Romance Dawn",
-  "source": "https://en.onepiece-cardgame.com/products/",
+  "source": "https://www.onepiece-cardgame.com/products/",
   "also_seen": [
     "community pack-opening threads on the official One Piece Card Game forums (SEC roughly 1 in 24 packs, Leader 1 in 12, SR 1 in 8 in a 1,000-pack count)"
   ],
   "sample_packs": 1000,
-  "read_on": "2026-12-02",
+  "read_on": "2026-12-17",
   "rates": {
     "SEC": {"one_in": 24},
     "L": {"one_in": 12},

@@ -1,19 +1,21 @@
 {
-  "name": "card-skill-op",
-  "description": "11 Claude skills that find the rarest One Piece Card Game drops, track where they're in stock, line up your order the second they release, and resell at the peak. Nothing is bought or sold without your yes.",
+  "name": "card-skill-op-jp",
+  "description": "11 Claude skills that find the rarest One Piece Card Game drops in Japan, track where they're in stock, line up your order the second they release, and resell at the peak on Mercari. Nothing is bought or sold without your yes.",
   "version": "1.0.0",
   "author": {
     "name": "MaxenceCrvlh",
     "url": "https://github.com/MaxenceCrvlh"
   },
-  "homepage": "https://github.com/MaxenceCrvlh/card-skill-op",
-  "repository": "https://github.com/MaxenceCrvlh/card-skill-op",
+  "homepage": "https://github.com/MaxenceCrvlh/card-skill-op-jp",
+  "repository": "https://github.com/MaxenceCrvlh/card-skill-op-jp",
   "license": "MIT",
   "keywords": [
     "claude-code",
     "claude-skills",
     "one-piece-tcg",
+    "one-piece-tcg-jp",
     "optcg",
+    "mercari",
     "trading-cards",
     "collectibles",
     "resale",

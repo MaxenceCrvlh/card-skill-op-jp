@@ -1,15 +1,16 @@
 ---
 name: card-resale
 description: >-
-  Resale. Scans the upcoming One Piece TCG drops every week and proposes the
-  ones worth buying, sized to your budget, so /card-snipe can get the pack on
-  release with your yes. Checks everything you hold against its price history
-  with a trailing rule and says hold or sell now: it sells on the way down
-  from the peak, after the high. Works out eBay and TCGplayer fees, drafts the
-  listing and records the sale. Use when the user says "what should I buy this
-  week", "is it time to sell", "resell this", "list my Shanks", "what will I
-  net", "set up the Monday run", or "it sold".
-argument-hint: "[weekly | peak ITEM | fees --price N | list ITEM | posted ITEM | sold ITEM]"
+  Resale. Scans the upcoming One Piece TCG drops in Japan every week and
+  proposes the ones worth buying, sized to your budget, so /card-snipe can get
+  the pack on release with your yes. Checks everything you hold against its
+  price history with a trailing rule and says hold or sell now: it sells on
+  the way down from the peak, after the high. Works out Mercari (10%
+  販売手数料), eBay and TCGplayer fees, drafts the listing and records the sale.
+  Use when the user says "what should I buy this week", "is it time to sell",
+  "resell this", "list my Shanks on Mercari", "what will I net", "set up the
+  Monday run", or "it sold".
+argument-hint: "[weekly | peak ITEM | fees --price N --market mercari | list ITEM | posted ITEM | sold ITEM]"
 ---
 
 # card-resale
@@ -18,14 +19,14 @@ Resale is the loop: every Monday it reads the drops card-scout scored, writes
 the ones worth buying into `cards/orders.json` as proposals, and checks each
 thing you hold for a sell signal. It drafts the listing when it is time. It
 never buys, lists or sells anything itself: /card-snipe asks your yes at the
-store, and you press the last button on the marketplace.
+store, and you press the last button on Mercari (or eBay / TCGplayer).
 
 `${CLAUDE_SKILL_DIR}` below is this skill's folder (where this SKILL.md lives).
 
 ```bash
 python3 "${CLAUDE_SKILL_DIR}/resale.py" weekly                    # the Monday run
 python3 "${CLAUDE_SKILL_DIR}/resale.py" peak OP01-120             # hold or sell, with the numbers
-python3 "${CLAUDE_SKILL_DIR}/resale.py" fees --price 1532.80 --cost 1100 [--market tcgplayer]
+python3 "${CLAUDE_SKILL_DIR}/resale.py" fees --price 1532.80 --cost 1100 --market mercari
 python3 "${CLAUDE_SKILL_DIR}/resale.py" list OP01-120             # draft -> cards/listings/op01-120.json
 python3 "${CLAUDE_SKILL_DIR}/resale.py" posted OP01-120           # after the user posted it
 python3 "${CLAUDE_SKILL_DIR}/resale.py" sold OP01-120 --price 1532.80 --order-ref N [--fees 203.50]
@@ -45,7 +46,7 @@ for sealed product (`sealed/op19-booster-box`).
 | `cards/config.json` | `resale.*` (rule below), `budget.*`, `scout.horizon_days`, `scout.worth_it_score`, `ship.handling_days`; missing keys use the defaults shown |
 | `cards/ledger.csv` | read for the budget; `sold` adds a `sell` and a `fee` row |
 | `cards/orders.json` | `weekly` adds `proposed` orders, `from: card-resale` |
-| `cards/collection.csv`, `cards/prices.csv` | what you hold and its price history (card-collect, card-price) |
+| `cards/collection.csv`, `cards/prices.csv` | what you hold and its price history (card-collect, card-price; USD reference + your yen rows) |
 | `cards/listings/<slug>.json` | `list` writes the draft; `posted` and `sold` update its status |
 | `cards/cache/optcg/` | OPTCG API responses cached by card-collect (names, sets, rarities for listing titles) |
 | `fees.json` (this folder) | the marketplace fees, with sources and the date checked |
@@ -64,8 +65,8 @@ A drop that already has an order is never proposed twice. Drops under the bar
 are listed as WATCHING with their score.
 
 **Peak (the trailing rule).** From `cards/prices.csv`, one source (the one
-with the most points, usually `optcg-market`, the OPTCG API's USD market price)
-and only prices since you bought it:
+with the most points — `optcg-market` in USD, or `mercari-sold` in yen when
+you have been adding JP prices) and only prices since you bought it:
 
 - SELL when the latest price is at least cost x (1 + `min_gain_pct`/100)
   (default +30%), AND it has fallen at least `trail_pct` (default 8%) from its
@@ -78,12 +79,16 @@ it falls. This rule sells on the way down, `trail_pct` under the high, so it
 always sells below the top. A price that drops straight through your floor
 does not trigger it: that call is yours.
 
-**Fees** (`fees.json`, checked 2026-12-02, check current). eBay US, no Store,
-trading cards: 13.25% of the total sale (item, shipping and the buyer's sales
-tax) up to $7,500, 2.35% above, plus $0.40 per order ($0.30 at $10 or less),
+**Fees** (`fees.json`, checked 2026-12-17, check current). Mercari Japan:
+**販売手数料 10% of the item price only** (no per-order fixed fee; shipping is
+paid separately through らくらくメルカリ便; payment arrives via メルペイ) —
+`resale.py fees --price N --market mercari`,
+https://www.mercari.com/jp/help_center/article/. eBay US, no Store, trading
+cards: 13.25% of the total sale (item, shipping and the buyer's sales tax) up to
+$7,500, 2.35% above, plus $0.40 per order ($0.30 at $10 or less),
 https://www.ebay.com/help/selling/fees-credits-invoices/selling-fees?id=4822.
-TCGplayer Level 1-4 seller: 10.75% of the subtotal, capped at $75 per
-product, plus 2.5% of the order total + $0.30,
+TCGplayer Level 1-4 seller: 10.75% of the subtotal, capped at $75 per product,
+plus 2.5% of the order total + $0.30,
 https://help.tcgplayer.com/hc/en-us/articles/201357836-TCGplayer-Fees.
 
 ## Schedule the Monday run
@@ -93,8 +98,8 @@ task, or `/schedule` in Claude Code. Every Monday at 8:00 AM, with a prompt like
 
 > Run /card-scout to refresh the drops, /card-price to update prices, then
 > /card-resale weekly. For each new proposal run /card-stock to find where it
-> is sold and /card-snipe to plan it. Send me the report. Do not buy, list or
-> sell anything.
+> is sold in Japan and /card-snipe to plan it. Send me the report. Do not buy,
+> list or sell anything.
 
 A scheduled run has nobody to say yes, so it only proposes and reports.
 
@@ -105,8 +110,9 @@ A scheduled run has nobody to say yes, so it only proposes and reports.
 2. For each proposal: /card-stock to find stores, then /card-snipe
    (`snipe.py plan --from-order ID`). Buying happens there, with a yes for
    that exact order.
-3. For a SELL: `fees --price P --cost C` to show what they would net on eBay
-   and TCGplayer. Ask whether they want to sell. Not a recommendation.
+3. For a SELL: `fees --price P --cost C --market mercari` (or ebay / tcgplayer)
+   to show what they would net. Ask whether they want to sell. Not a
+   recommendation.
 4. If yes: `list ITEM` and show the draft. The user adds their own photos and
    sets the condition. Claude may fill the listing form in the user's own
    browser and stops at the last button: the user presses it, or types yes
@@ -116,54 +122,49 @@ A scheduled run has nobody to say yes, so it only proposes and reports.
 
 ## Example
 
-A real run on 2026-12-07 (Monday) with card-scout's drops and an example
-binder. The 2026-12-02 prices are real OPTCG API market prices in USD
-(Shanks OP01-120 manga $1,532.80, Yamato OP01-121 parallel $100.13); every
-earlier price is made-up example history, and so are the costs. card-scout
-scored nothing over 75 this week:
+A real run on 2026-12-14 (Monday) with card-scout's drops and an example
+binder. The 2026-12-17 OPTCG reference prices are real, in USD (Shanks
+OP01-120 manga $1,532.80, Yamato OP01-121 parallel $100.13); every earlier
+price is made-up example history, and so are the costs. card-scout scored
+nothing over 75 this week:
 
 ```
 WORTH BUYING: 0 new proposals in cards/orders.json (nothing is bought until you say yes)
   none this week
 WATCHING (upcoming, scored under your 75-point bar by card-scout)
-  OP-19 Booster Box (36 packs), releases 2027-03-05: score 43
-  EB-06 Special Booster, releases 2027-01-29: score 30
-  ST-38 Starter Deck, releases 2026-12-18: score 12
+  OP-19 Booster Box (36 packs), JP release 2027-02-27: score 65
+  EB-06 Extra Booster, JP release 2027-01-30: score 43
+  PEB-01 Premium Card Collection, JP release 2027-04-24: score 25
 
 SELL NOW (the trailing rule fired)
-  OP01-120 Shanks (manga): $1,532.80 on 2026-12-02, high $1,890.00 on 2026-10-20, down 18.9%; cost $1,100, +39.3%
-     next: resale.py fees --price 1532.80, then resale.py list OP01-120
+  OP01-120 Shanks (manga): $1,532.80 on 2026-12-17, high $1,890.00 on 2026-10-20, down 18.9%; cost $1,100, +39.3%
+     next: resale.py fees --price 1532.80 --market mercari, then resale.py list OP01-120
 HOLD
   ... (Yamato OP01-121 parallel and Doflamingo OP01-060 parallel: only 2 price points each, the rule needs 4)
-  OP01-121 Yamato (parallel): $100.13 on 2026-12-02 (+43.0%), high so far $100.13, trigger $92.12, floor $91.00
-     high so far $100.13 (2026-12-02); it sells if the price falls to $92.12 (8% under the high)
+  OP01-121 Yamato (parallel): $100.13 on 2026-12-17 (+43.0%), high so far $100.13, trigger $92.12, floor $91.00
+     high so far $100.13 (2026-12-17); it sells if the price falls to $92.12 (8% under the high)
 CHECK
   OP01-001: held 645 days, past your 365-day max_hold_days: review it (sell, or keep it and say why)
 ```
 
-The same run with the test drops file, where one score is set by hand,
-shows what a proposal looks like (it lands in `cards/orders.json` as `proposed`):
+What the manga Shanks would net on Mercari (`fees --price 1532.80 --cost 1100
+--market mercari`; the sale price in yen at the day's rate, fee 10% of the item
+price):
 
 ```
-  1. ST-38 Starter Deck, releases 2026-12-18 (o-2026-12-18-1)
-     2 x $11.99 (store not checked yet: run /card-stock), budget PASS: $25.90 incl. tax, $274.10 left that month
+  Mercari 販売手数料, 10% of ¥230,000 item price                  ¥23,000
+  you get (before shipping via らくらくメルカリ便)                 ¥207,000
+  profit on ¥165,000 cost, before postage (+25.5%)               ¥42,000
 ```
 
-What the manga Shanks would net (`fees --price 1532.80 --cost 1100`):
+The same sale on eBay US: final value fee 13.25% of $1,532.80 = $203.10, plus
+$0.40 per order, you get $1,329.30, profit on a $1,100 cost $229.30. Same sale
+on TCGplayer: fees $113.62, you get $1,419.18.
 
-```
-  final value fee, 13.25% of $1,532.80                          $203.10
-  per-order fee (order over $10)                                  $0.40
-  you get                                                     $1,329.30
-  profit on $1,100 cost, before postage (+20.8%)                $229.30
-Same sale on TCGplayer: fees $113.62, you get $1,419.18.
-```
-
-The draft (`list OP01-120`): title (43/80) "Shanks 120 Romance Dawn SEC
-One Piece TCG", condition "Ungraded (set the card condition after you look
-at it)", shipping "bubble mailer, tracked package service, signature
-confirmation" (eBay protects orders of $750 or more only with signature
-confirmation), status `draft`.
+The draft (`list OP01-120`): title "Shanks 120 Romance Dawn SEC One Piece TCG",
+condition "Ungraded (set the card condition after you look at it)", shipping
+worked out by /card-ship (`ship.py pack --value ... --marketplace mercari`:
+レターパック or ゆうパック tracked, 簡易書留 from ¥30,000), status `draft`.
 
 ## What it never does
 
@@ -178,9 +179,9 @@ confirmation), status `draft`.
 Not financial advice. Prices fall too: sealed product can fall below retail,
 and a card that ran up can fall back. The trailing rule cannot see the future;
 it only reacts to prices already recorded. Market price is what copies traded
-for (OPTCG API market price, USD, TCGplayer market), not what you will net:
-fees and postage come off, and your own invoice wins over `fees.json`. There is
-no euro feed for One Piece cards here; USD only. One Piece and the One Piece
+for (OPTCG API reference in USD, or the yen prices you read on Mercari and
+elsewhere), not what you will net: the Mercari 10% commission and postage come
+off, and your own invoice wins over `fees.json`. One Piece and the One Piece
 Card Game are trademarks of Eiichiro Oda / Shueisha / Toei Animation / Bandai
-Namco Entertainment. Not affiliated with the OPTCG API, TCGplayer, Cardmarket,
-eBay or any store named.
+Namco Entertainment. Not affiliated with the OPTCG API, Mercari, suruga-ya,
+Japan Post, TCGplayer, eBay or any store named.

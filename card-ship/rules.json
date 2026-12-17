@@ -1,18 +1,28 @@
 {
-  "_note": "Shipping rules card-ship uses to pick a method. Checked 2026-12-02 on the official help pages below. Marketplaces change these: check current before you rely on them. The weights are rough estimates, not rules: weigh the packed parcel before you buy a label.",
-  "checked": "2026-12-02",
+  "_note": "Shipping rules card-ship uses to pick a method. JP (Japan Post via らくらくメルカリ便) + US references, checked 2026-12-17. Japan Post changes prices and limits often: check current (post.jp) before you rely on them. Weights are rough estimates: weigh the packed parcel.",
+  "checked": "2026-12-17",
   "ebay": {
     "standard_envelope": {
       "max_item_price": 20,
       "max_weight_oz": 3,
-      "max_size_in": [6.125, 11.5],
-      "min_size_in": [3.5, 5],
+      "max_size_in": [
+        6.125,
+        11.5
+      ],
+      "min_size_in": [
+        3.5,
+        5
+      ],
       "max_thickness_in": 0.25,
       "max_raw_cards": 24,
       "max_toploader_cards": 2,
       "graded_allowed": false,
       "tracking": true,
-      "label_price_usd": {"1": 0.82, "2": 1.11, "3": 1.40},
+      "label_price_usd": {
+        "1": 0.82,
+        "2": 1.11,
+        "3": 1.4
+      },
       "protection": "$20 shipping protection on a single order, up to $50 on combined orders",
       "rule": "Trading cards only, maximum $20 selling price per item (not including tax), up to 3 oz, no larger than 6.125 x 11.5 in, under 0.25 in thick, at most 24 raw cards or 2 cards in toploaders, graded cards not eligible. The label is bought on eBay and has tracking built in.",
       "source": "https://www.ebay.com/help/selling/shipping-items/setting-shipping-options/ebay-standard-envelope?id=5308",
@@ -57,5 +67,17 @@
     "other": 16,
     "box_and_padding": 8,
     "double_box": 14
+  },
+  "japanpost": {
+    "name": "Japan Post, via らくらくメルカリ便 on Mercari",
+    "teikeigai_max_oz": 1.7,
+    "teikeigai_rule": "定形外郵便: max 50 g (about one toploader card with sleeve and envelope), max size 23.5 x 12 cm, min 14 x 9 cm, under 1 cm thick. Add 特定記録 for tracking. Price ~110-120 JPY, check current.",
+    "letter_pack_light": "レターパックライト: A4 envelope up to 1 kg, 370-430 JPY by weight, tracked and insured, check current at post.jp",
+    "letter_pack_plus": "レターパックプラス: up to 5 kg, ~600 JPY, tracked and insured, check current",
+    "yupack": "ゆうパック: boxes up to 30 kg, tracked, insured to the declared value (declare 高額 cards), price by size/weight, check current",
+    "signature_from": 30000,
+    "signature_rule": "For cards worth ¥30,000 or more, add 簡易書留/書留 so Mercari's protection holds if the buyer claims non-delivery.",
+    "source": "https://www.post.japanpost.jp/send/",
+    "check": "check current"
   }
 }

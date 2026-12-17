@@ -157,7 +157,7 @@ class Listings(Base):
             self.assertIn(code, self.codes(res))
         price = [f for f in res["flags"] if f["code"] == "price"][0]
         self.assertEqual(price["weight"], 45)
-        self.assertIn("13% of the $1,532.80 market", price["reason"])
+        self.assertIn("13% of the \u00a51,532.80 market", price["reason"])
         pay = [f for f in res["flags"] if f["code"] == "payment"][0]
         self.assertIn('"zelle", "friends and family"', pay["reason"])
         self.assertEqual(fake.base_name(res["number_check"]["card"]["name"]), "Shanks")
@@ -253,7 +253,7 @@ class Cli(Base):
         self.assertEqual(code, 0)
         self.assertIn("121: VALID", out)
         self.assertIn("Yamato (Parallel) (SEC, OP01-121)", out)
-        self.assertIn("Market price, parallel printing (optcg-market): $100.13", out)
+        self.assertIn("Market price, parallel printing (optcg-market): \u00a5100.13", out)
         code, out, _ = self.run_cli(["--dir", self.dir, "number", "122", "--set", "OP-01"])
         self.assertEqual(code, 1)
         self.assertIn("IMPOSSIBLE", out)

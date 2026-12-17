@@ -1,14 +1,15 @@
 ---
 name: card-snipe
 description: >-
-  Release Sniper. Gets One Piece TCG products on release for you, with your yes.
-  Plans the order (store, quantity, price, release time), runs it through your
-  budget, prints a run sheet with the countdown and a checklist, puts Claude on
-  the product page early in your own signed-in browser, fills the cart and
-  stops at the final Place order button until you type yes for that exact
-  order. Records your words and the purchase. Use when the user says "get it on
-  release", "snipe this drop", "buy it when it drops", "be ready at 9am",
-  "set up the release", or after /card-stock or /card-resale.
+  Release Sniper. Gets One Piece TCG products on release in Japan, with your
+  yes. Plans the order (store, quantity, price in yen, release time JST), runs
+  it through your budget, prints a run sheet with the countdown and a
+  checklist, puts Claude on the product page early in your own signed-in
+  browser, fills the cart and stops at the final 注文を確定 button until you
+  type yes for that exact order. Records your words and the purchase. Use when
+  the user says "get it on release", "snipe this drop", "buy it when it drops",
+  "be ready at 9am", "set up the release", or after /card-stock or
+  /card-resale.
 argument-hint: "[drop id or order id]"
 ---
 
@@ -22,21 +23,22 @@ three gates, every time:
    was planned, and again at checkout with the real total.
 2. **The plan is checked**: the quantity is within the store's per-customer
    limit when it is known, and the price is within the user's max price.
-3. **The user typed yes in the chat for this one order**, at the final Place
-   order button, with the real total on the screen. The tool records the
-   words and the time.
+3. **The user typed yes in the chat for this one order**, at the final order
+   button, with the real total on the screen. The tool records the words and
+   the time.
 
-No yes, no order. Claude clicks Place order once, only after the yes is recorded.
+No yes, no order. Claude clicks the place-order button once, only after the
+yes is recorded.
 
 `${CLAUDE_SKILL_DIR}` below is this skill's folder (where this SKILL.md lives).
 
 ```bash
-python3 "${CLAUDE_SKILL_DIR}/snipe.py" plan --drop eb06-collection --store "GameStop" --url URL --qty 2 --at 2027-01-29T09:00:00-05:00
+python3 "${CLAUDE_SKILL_DIR}/snipe.py" plan --drop eb06-collection --store "Bandai Card Games Store" --url URL --qty 2 --at 2027-01-30T09:00:00+09:00
 python3 "${CLAUDE_SKILL_DIR}/snipe.py" plan --from-order ID          # a card-resale proposal
 python3 "${CLAUDE_SKILL_DIR}/snipe.py" ready ID                      # the run sheet
 python3 "${CLAUDE_SKILL_DIR}/snipe.py" countdown ID --wait           # exits when it is time to be on the page
-python3 "${CLAUDE_SKILL_DIR}/snipe.py" confirm ID --total 32.38 --yes "<the user's reply, word for word>"
-python3 "${CLAUDE_SKILL_DIR}/snipe.py" bought ID --total 32.38 --order-no N
+python3 "${CLAUDE_SKILL_DIR}/snipe.py" confirm ID --total 3238 --yes "<the user's reply, word for word>"
+python3 "${CLAUDE_SKILL_DIR}/snipe.py" bought ID --total 3238 --order-no N
 python3 "${CLAUDE_SKILL_DIR}/snipe.py" missed ID --note "sold out"   # or: cancel ID, list
 ```
 
@@ -49,7 +51,7 @@ user's own browser with Claude in Chrome.
 | file | what |
 | --- | --- |
 | `cards/config.json` | `snipe.arrive_minutes_early` (default 10), `snipe.refresh_seconds` (default 15), the `budget` rules |
-| `cards/drops.json` | name, MSRP, release and per-customer limit of a drop (card-scout) |
+| `cards/drops.json` | name, price, release and per-customer limit of a drop (card-scout) |
 | `cards/watch.json` | the user's max price per page (card-stock) |
 | `cards/orders.json` | the orders: `proposed`, `ready`, `confirmed`, `bought`, `missed`, `cancelled` |
 | `cards/ledger.csv` | `bought` appends the buy (card-budget reads it) |
@@ -60,8 +62,10 @@ is missing, the tool says "run /card-budget" and plans nothing.
 
 ## Setup, by the user, once per store
 
-- Sign in at the store in their own Chrome, the browser Claude in Chrome uses.
-  One account, their own. Claude never types a password or a one-time code.
+- Sign in at the store in their own Chrome, the browser Claude in Chrome uses
+  (Bandai Card Games Store, Amazon.co.jp, Joshin, Bic Camera, suruga-ya, hobby
+  shops, card shops). One account, their own. Claude never types a password
+  or a one-time code.
 - Save their shipping address and payment method in that store account
   themselves. Claude never types card numbers, a CVV or bank details.
 - Read the store's purchase limit for the product when it is shown.
@@ -69,29 +73,32 @@ is missing, the tool says "run /card-budget" and plans nothing.
 ## Steps
 
 1. **Plan.** `plan` with the drop id, store, product page URL, quantity and
-   release time with its offset. Stores rarely publish an exact time: use the
-   release date on en.onepiece-cardgame.com/products plus the time the user
-   expects the listing to go live, or `--at now` for something
-   in stock now. Price defaults to the drop's MSRP. Only a PASS becomes `ready`.
+   release time with its offset. Japanese release dates come from Bandai's
+   official JAPANESE site, https://www.onepiece-cardgame.com/products/ and
+   /news/ (product codes in 【CODE】 full-width brackets, dates in `<time
+   datetime>`; JP dates run ahead of EN — EB-06 releases in Japan on
+   2027-01-30). Stores rarely publish an exact time: use the release date plus
+   the time the user expects the listing to go live, or `--at now` for something
+   in stock now. Price defaults to the drop's price. Only a PASS becomes `ready`.
 2. **Run sheet.** `ready ID` and go through it with the user: release time in
-   their timezone, T-minus, the checklist, and the exact question Claude will
-   ask at the end.
+   their timezone (JST), T-minus, the checklist, and the exact question Claude
+   will ask at the end.
 3. **Wait.** `countdown ID --wait` in the background. It exits
    `arrive_minutes_early` before release.
 4. **Be on the page early.** Open the product page in the user's browser.
    Read only until release. Refresh no faster than every `refresh_seconds`.
    If the store shows a queue or waiting room, wait in it once, in one tab,
    like a person.
-5. **Add to cart.** When Add to cart appears, set the planned quantity, never
+5. **Add to cart.** When カートに入れる appears, set the planned quantity, never
    more and never over the store's per-customer limit, and add it. Go to
    checkout. Check the cart: the item, the quantity, nothing else in it.
 6. **Stop at the final button.** Read the total on the screen. Ask, in one
-   message: "Place order: 2 x EB-06 Collection at GameStop,
-   $32.38 total. Yes?"
+   message: "Place order: 2 x EB-06 Collection at Bandai Card Games Store,
+   ¥3,238 total. Yes?"
 7. **Record the yes.** `confirm ID --total <screen total> --yes "<reply>"`.
    If it prints "Not recorded", do not click: ask again. A total above the
    plan needs a yes that names the new total.
-8. **Place it.** Only after "Recorded your yes", click Place order once.
+8. **Place it.** Only after "Recorded your yes", click the place-order button once.
    Read the order number on the confirmation page and run `bought`.
 9. **If it sells out**, errors or the queue ends: `missed ID --note ...`
    and tell the user. Do not loop on the page.
@@ -101,56 +108,56 @@ stop and hand the browser to the user. They do it themselves, or the attempt end
 
 ## Example
 
-Two EB-06 Collections ($14.99 MSRP, EB-06 releases January 29, 2027 per
-en.onepiece-cardgame.com/products) at GameStop, with the example config. The
-9:00 Eastern time is the user's guess: GameStop did not publish one. Planned
-on 16 December 2026:
+Two EB-06 Collections (¥1,499 each, EB-06 releases in Japan on 2027-01-30 per
+www.onepiece-cardgame.com/products) at Bandai Card Games Store, with the
+example config. The 9:00 JST time is the user's guess: the store did not publish
+one. Planned on 17 December 2026:
 
 ```
-o-2027-01-29-1  READY
-  2 x EB-06 Collection at GameStop, $14.99 each
-  release   Fri 29 Jan 2027 09:00 UTC-05:00
-  budget    PASS: $32.38 incl. 8% tax, $267.62 left of $300.00 in January 2027
-Ready. Next: snipe.py ready o-2027-01-29-1 for the run sheet.
+o-2027-01-30-1  READY
+  2 x EB-06 Collection at Bandai Card Games Store, ¥1,499 each
+  release   Sat 30 Jan 2027 09:00 UTC+09:00
+  budget    PASS: ¥3,238 incl. 10% tax, ¥26,762 left of ¥30,000 in January 2027
+Ready. Next: snipe.py ready o-2027-01-30-1 for the run sheet.
 ```
 
 The run sheet:
 
 ```
-RELEASE RUN SHEET  o-2027-01-29-1  READY
-  2 x EB-06 Collection at GameStop, $14.99 each
-  https://www.gamestop.com/...
-  release    Fri 29 Jan 2027 09:00 UTC-05:00 (store time as planned)
-             Fri 29 Jan 2027 09:00 EST (your time)
+RELEASE RUN SHEET  o-2027-01-30-1  READY
+  2 x EB-06 Collection at Bandai Card Games Store, ¥1,499 each
+  https://www.bandai-cardgames-store.com/...
+  release    Sat 30 Jan 2027 09:00 UTC+09:00 (store time as planned)
+             Sat 30 Jan 2027 09:00 JST (your time)
   T-minus    44d 11h 30m 55s
   be there   08:50 your time, 10 min early; refresh no faster than every 15 s
 
 Checklist
-  [ ] you are signed in at GameStop in your own browser (the one Claude in Chrome uses)
-  [ ] your shipping address and payment are saved at GameStop, by you (Claude never types them)
-  [ ] your GameStop cart is empty
-  [x] budget PASS: $32.38 incl. 8% tax, $267.62 left of $300.00 in January 2027
+  [ ] you are signed in at Bandai Card Games Store in your own browser (the one Claude in Chrome uses)
+  [ ] your shipping address and payment are saved there, by you (Claude never types them)
+  [ ] your cart is empty
+  [x] budget PASS: ¥3,238 incl. 10% tax, ¥26,762 left of ¥30,000 in January 2027
   [ ] per-customer limit: not known yet; read it on the product page, you plan 2
 
-At the final Place order button Claude stops and asks:
-  Place order: 2 x EB-06 Collection at GameStop, $32.38 total. Yes?
+At the final order button Claude stops and asks:
+  Place order: 2 x EB-06 Collection at Bandai Card Games Store, ¥3,238 total. Yes?
 The yes it needs from you, typed in the chat:
-  yes, buy 2 for $32.38
+  yes, buy 2 for ¥3,238
 ```
 
 At checkout the user first replies "sure, go for it":
 
 ```
 Not recorded: only a reply that starts with "yes" counts (not ok, sure, go, do it).
-Ask again: Place order: 2 x EB-06 Collection at GameStop, $32.38 total. Yes?
+Ask again: Place order: 2 x EB-06 Collection at Bandai Card Games Store, ¥3,238 total. Yes?
 ```
 
-Then "yes, buy 2 for $32.38":
+Then "yes, buy 2 for ¥3,238":
 
 ```
-Recorded your yes for o-2027-01-29-1: "yes, buy 2 for $32.38" at 2027-01-29T09:01:40-05:00.
-2 x EB-06 Collection at GameStop, $32.38 total. Budget PASS, $267.62 left of $300.00 in January 2027.
-Claude may click Place order once. Then: snipe.py bought o-2027-01-29-1 --total 32.38 --order-no N
+Recorded your yes for o-2027-01-30-1: "yes, buy 2 for ¥3,238" at 2027-01-30T09:01:40+09:00.
+2 x EB-06 Collection at Bandai Card Games Store, ¥3,238 total. Budget PASS, ¥26,762 left of ¥30,000 in January 2027.
+Claude may click the place-order button once. Then: snipe.py bought o-2027-01-30-1 --total 3238 --order-no N
 ```
 
 ## What it never does
@@ -171,4 +178,4 @@ Claude may click Place order once. Then: snipe.py bought o-2027-01-29-1 --total 
 - Store terms vary. Respect per-customer limits and the store's rules.
 - Nothing is bought or sold without the user's explicit yes in the chat for
   that exact order (item, quantity, store, total).
-- One Piece and the One Piece Card Game are trademarks of Eiichiro Oda / Shueisha / Toei Animation / Bandai Namco Entertainment. Not affiliated with Bandai, GameStop or any store named.
+- One Piece and the One Piece Card Game are trademarks of Eiichiro Oda / Shueisha / Toei Animation / Bandai Namco Entertainment. Not affiliated with the OPTCG API, Mercari, suruga-ya, Japan Post, TCGplayer, eBay or any store named.

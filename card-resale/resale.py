@@ -71,7 +71,7 @@ COLLECTION_FIELDS = ["item_id", "name", "kind", "set", "variant", "qty", "cost_e
 LEDGER_FIELDS = ["date", "type", "item_id", "name", "qty", "unit_price", "amount", "store", "note"]
 OPEN_ORDER = ("proposed", "ready", "confirmed")
 SOURCE_PREF = ["tcgplayer-market", "ebay-sold", "user"]
-MARKETS = {"ebay": "eBay", "tcgplayer": "TCGplayer"}
+MARKETS = {"ebay": "eBay", "tcgplayer": "TCGplayer", "mercari": "Mercari (JP)"}
 DEFAULTS = {"marketplace": "ebay", "min_gain_pct": 30.0, "trail_pct": 8.0, "min_points": 4, "max_hold_days": 365,
             "max_qty_per_product": 2, "sales_tax_pct": 8.0, "horizon_days": 90, "worth_it_score": 75,
             "handling_days": 2}
@@ -91,7 +91,7 @@ def money(x):
     x = float(x)
     sign = "-" if x < -0.004 else ""
     s = "{:,.2f}".format(abs(x))
-    return sign + "$" + (s[:-3] if s.endswith(".00") else s)
+    return sign + "\u00a5" + (s[:-3] if s.endswith(".00") else s)
 
 
 def cents(x):
@@ -409,7 +409,7 @@ def fee_calc(price, market="ebay", qty=1, shipping=0.0, tax_pct=0.0, table=None)
     table = table or load_fees()
     market = (market or "ebay").lower()
     if market not in MARKETS:
-        raise ResaleError("market must be ebay or tcgplayer")
+        raise ResaleError("market must be ebay, tcgplayer or mercari")
     price, qty, shipping, tax_pct = float(price), int(qty), float(shipping or 0), float(tax_pct or 0)
     if price <= 0 or qty < 1:
         raise ResaleError("price must be above 0 and qty at least 1")
@@ -417,6 +417,17 @@ def fee_calc(price, market="ebay", qty=1, shipping=0.0, tax_pct=0.0, table=None)
     total = subtotal + shipping
     with_tax = total * (1 + tax_pct / 100.0)
     lines = []
+    if market == "mercari":
+        t = table["mercari"]
+        pct = float(t.get("commission_pct", 10.0))
+        fee = cents(subtotal * pct / 100.0)
+        lines.append(("Mercari commission, %s%% of the item price (shipping is separate via らくらくメルカリ便)"
+                      % _n(pct), fee))
+        return {"market": market, "price": price, "qty": qty, "shipping": cents(shipping), "tax_pct": tax_pct,
+                "subtotal": cents(subtotal), "gross": cents(total), "fee_base": cents(subtotal),
+                "lines": [{"what": w, "usd": v} for w, v in lines], "fees": fee, "net": cents(subtotal - fee),
+                "fees_pct": round(fee / total * 100.0, 2) if total else 0.0,
+                "checked": table.get("checked", ""), "source": t.get("source", "")}
     if market == "ebay":
         t = table["ebay"]
         tiers = t["final_value_fee"]

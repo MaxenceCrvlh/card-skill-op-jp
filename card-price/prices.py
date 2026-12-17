@@ -13,13 +13,13 @@ Common flags: --dir DIR (the data folder, default cards), --today YYYY-MM-DD
 (pretend it is this day), --json (machine output).
 
 cards/prices.csv, one row per item per day per source:
-    date,item_id,name,kind,variant,source,price_usd,price_eur
+    date,item_id,name,kind,variant,source,price_usd,price_jpy
   kind      card (an OPTCG card id like OP01-060) or sealed (sealed/<slug>)
   variant   the printing priced: manga, parallel or regular
   source    optcg-market   OPTCG API market price (USD, TCGplayer market)
             ebay-sold, tcgplayer-sold, user, ...   rows you add yourself
-  price_eur stays empty: the free One Piece APIs have no EUR feed (add your own
-            Cardmarket rows with `add --eur`)
+  price_jpy stays empty on `update` rows: the free APIs give USD only; add
+            yen prices yourself with `add --jpy` (Mercari sold, suruga-ya, card shops)
 
 update: fetches https://optcgapi.com/api/sets/card/{id}/ for each card, which
 returns one row per printing of that card; it takes the market price of the
@@ -68,7 +68,7 @@ HOUR = 3600
 PRICE_TTL = 24 * HOUR     # show: a cached card is fine for a day
 UPDATE_TTL = 6 * HOUR     # update: we want today's price
 
-HEADER = ["date", "item_id", "name", "kind", "variant", "source", "price_usd", "price_eur"]
+HEADER = ["date", "item_id", "name", "kind", "variant", "source", "price_usd", "price_jpy"]
 VARIANT_ORDER = ("manga", "parallel", "regular")
 API_SOURCES = ("optcg-market",)
 SPARKS = u"▁▂▃▄▅▆▇█"
@@ -210,7 +210,7 @@ def row_for_card(rows, today, prefer=None):
     row = p["row"]
     return {"date": today.isoformat(), "item_id": row.get("card_set_id"),
             "name": row.get("card_name") or "", "kind": "card", "variant": p["variant"],
-            "source": "optcg-market", "price_usd": "%.2f" % p["usd"], "price_eur": ""}
+            "source": "optcg-market", "price_usd": "%.2f" % p["usd"], "price_jpy": ""}
 
 
 def quick_trend(rows):
@@ -298,13 +298,20 @@ def _num(text):
         return None
 
 
+def series_currency(rows, item_id):
+    """"jpy" when the item has yen rows (JP market), else "usd" (OPTCG reference). Pure."""
+    return "jpy" if any(r.get("item_id") == item_id and _num(r.get("price_jpy")) for r in rows) else "usd"
+
+
 def series(rows, item_id, source=None, days=None, today=None):
-    """[(date, usd)] one point per day (several rows on a day are averaged). Pure."""
+    """[(date, amount)] one point per day (several rows on a day are averaged).
+    Yen rows win when the item has any: the JP market is the primary one here. Pure."""
+    col = "price_jpy" if series_currency(rows, item_id) == "jpy" else "price_usd"
     by_day = {}
     for r in rows:
         if r.get("item_id") != item_id or (source and r.get("source") != source):
             continue
-        usd = _num(r.get("price_usd"))
+        usd = _num(r.get(col))
         if usd is None:
             continue
         by_day.setdefault(r["date"], []).append(usd)
@@ -392,19 +399,20 @@ def _esc(text):
             .replace('"', "&quot;"))
 
 
-def money(v):
-    return "$" + "{:,.2f}".format(v)
+def money(v, cur="jpy"):
+    return ("\u00a5" if cur == "jpy" else "$") + "{:,.2f}".format(v)
 
 
-def _label(v):
+def _label(v, cur="\u00a5"):
+    sym = "\u00a5" if cur == "\u00a5" else "$"
     if v >= 1000:
-        return "$" + "{:,.0f}".format(v)
+        return sym + "{:,.0f}".format(v)
     if v >= 10:
-        return "$" + ("%.0f" % v if v == int(v) else "%.1f" % v)
-    return "$%.2f" % v
+        return sym + ("%.0f" % v if v == int(v) else "%.1f" % v)
+    return sym + "%.2f" % v
 
 
-def svg_chart(pts, title="", width=720, height=360):
+def svg_chart(pts, title="", width=720, height=360, cur="\u00a5"):
     """A line chart as an SVG string: y axis in USD, dates along the bottom. Pure."""
     if len(pts) < 2:
         raise PriceError("a chart needs at least 2 days of prices (have %d). Run update daily, "
@@ -436,7 +444,7 @@ def svg_chart(pts, title="", width=720, height=360):
         out.append('<line x1="%d" y1="%.1f" x2="%d" y2="%.1f" stroke="#e5e7eb" stroke-width="1"/>'
                    % (left, y, left + w, y))
         out.append('<text x="%d" y="%.1f" font-size="12" fill="#6b7280" text-anchor="end">%s</text>'
-                   % (left - 8, y + 4, _esc(_label(t))))
+                   % (left - 8, y + 4, _esc(_label(t, cur))))
     out.append('<line x1="%d" y1="%d" x2="%d" y2="%d" stroke="#9ca3af" stroke-width="1"/>' % (
         left, top + h, left + w, top + h))
     idx = sorted(set([0, len(pts) // 2, len(pts) - 1]))
@@ -453,7 +461,7 @@ def svg_chart(pts, title="", width=720, height=360):
             out.append('<circle cx="%.1f" cy="%.1f" r="3" fill="#2563eb"/>' % (X(x), Y(v)))
     last_x, last_v = X(xs[-1]), vals[-1]
     out.append('<text x="%.1f" y="%.1f" font-size="12" font-weight="600" fill="#111827" '
-               'text-anchor="end">%s</text>' % (last_x, Y(last_v) - 10, _esc(money(last_v))))
+               'text-anchor="end">%s</text>' % (last_x, Y(last_v) - 10, _esc(money(last_v, "jpy" if cur == "\u00a5" else "usd"))))
     out.append("</svg>")
     return "\n".join(out) + "\n"
 
@@ -492,31 +500,35 @@ def do_update(data_dir, ids, today, refresh=False):
     return {"added": added, "skipped": skipped, "failed": failed}
 
 
-def make_manual_row(item_id, price, name, kind, source, date, eur=None, variant=""):
+def make_manual_row(item_id, price, name, kind, source, date, jpy=None, variant=""):
     if kind not in ("card", "sealed"):
         raise PriceError("--kind is card or sealed")
     if kind == "sealed" and not item_id.startswith("sealed/"):
         raise PriceError("sealed item ids look like sealed/<slug>, e.g. sealed/delta-reign-etb")
-    if price is None or price <= 0:
-        raise PriceError("the price must be above 0")
+    if jpy is None and (price is None or price <= 0):
+        raise PriceError("the price must be above 0 (or give --jpy)")
+    if jpy is not None and jpy <= 0:
+        raise PriceError("--jpy must be above 0")
     if not source or "," in source:
         raise PriceError("--source is one word like ebay-sold, tcgplayer-sold or user")
     return {"date": date.isoformat(), "item_id": item_id, "name": name or "", "kind": kind,
-            "variant": variant or "", "source": source, "price_usd": "%.2f" % price,
-            "price_eur": "" if eur is None else "%.2f" % eur}
+            "variant": variant or "", "source": source,
+            "price_usd": "" if price is None else "%.2f" % price,
+            "price_jpy": "" if jpy is None else "%.0f" % jpy}
 
 
 def render_show(item_id, rows, pts, trend):
+    cur = series_currency(rows, item_id)
     lines = []
     name = next((r["name"] for r in reversed(rows) if r.get("name")), "")
     lines.append("%s%s" % (item_id, "  " + name if name else ""))
     if rows:
         lines.append("")
-        lines.append("  %-10s %-17s %-16s %10s %10s" % ("date", "source", "variant", "USD", "EUR"))
+        lines.append("  %-10s %-17s %-16s %10s %10s" % ("date", "source", "variant", "USD", "JPY"))
         for r in rows[-30:]:
             lines.append("  %-10s %-17s %-16s %10s %10s" % (
                 r["date"], r.get("source", "")[:17], r.get("variant", "")[:16],
-                r.get("price_usd", ""), r.get("price_eur", "")))
+                r.get("price_usd", ""), r.get("price_jpy", "")))
         if len(rows) > 30:
             lines.append("  (%d older rows not shown)" % (len(rows) - 30))
     else:
@@ -527,8 +539,8 @@ def render_show(item_id, rows, pts, trend):
         lines.append("  %s  %s to %s, %d day(s)" % (sparkline([v for _, v in pts]), st["from"],
                                                     st["to"], st["points"]))
         msg = "  first %s, last %s, high %s (%s), low %s" % (
-            money(st["first"]), money(st["last"]), money(st["high"]), st["high_on"],
-            money(st["low"]))
+            money(st["first"], cur), money(st["last"], cur), money(st["high"], cur), st["high_on"],
+            money(st["low"], cur))
         if st["change_pct"] is not None and st["points"] > 1:
             msg += ", change %+.1f%%" % st["change_pct"]
         lines.append(msg)
@@ -541,7 +553,7 @@ def render_show(item_id, rows, pts, trend):
         if days:
             ks = sorted(days)
             lines.append("    oldest %s (Day%d)   newest %s (Day%d)" % (
-                money(days[ks[-1]]), ks[-1], money(days[ks[0]]), ks[0]))
+                money(days[ks[-1]], "usd"), ks[-1], money(days[ks[0]], "usd"), ks[0]))
         if trend.get("change_13_vs_7") is not None:
             lines.append("    13-day vs 7-day ago: %+.1f%% (%s)" % (
                 trend["change_13_vs_7"], "rising" if trend["change_13_vs_7"] > 0 else "falling"))
@@ -564,12 +576,12 @@ def build_parser():
 
     p = sub.add_parser("add", parents=[common], help="add a price you read yourself")
     p.add_argument("item_id")
-    p.add_argument("price", type=float, help="USD")
+    p.add_argument("price", type=float, nargs="?", default=None, help="USD (omit when using --jpy)")
     p.add_argument("--name", default="")
     p.add_argument("--kind", choices=["card", "sealed"])
     p.add_argument("--source", default="user", help="ebay-sold, tcgplayer-sold, user, ...")
     p.add_argument("--date", help="the day of the sale (default today)")
-    p.add_argument("--eur", type=float)
+    p.add_argument("--jpy", type=float, help="yen price (JP market); stored in price_jpy instead of price_usd")
     p.add_argument("--variant", default="")
 
     p = sub.add_parser("show", parents=[common], help="history + sparkline + quick trend")
@@ -619,10 +631,9 @@ def run(args):
             print(json.dumps(res, indent=2, ensure_ascii=False))
             return 0
         for r in res["added"]:
-            print("  %-13s %-26s %-16s %10s  %s" % (
-                r["item_id"], r["name"][:26], r["variant"],
-                money(float(r["price_usd"])) if r["price_usd"] else "EUR " + r["price_eur"],
-                ("EUR " + r["price_eur"]) if r["price_usd"] and r["price_eur"] else ""))
+            amt = money(float(r["price_jpy"]), "jpy") if r.get("price_jpy") else (
+                money(float(r["price_usd"]), "usd") if r["price_usd"] else "")
+            print("  %-13s %-26s %-16s %10s" % (r["item_id"], r["name"][:26], r["variant"], amt))
         for iid, why in res["skipped"]:
             print("  %-13s skipped: %s" % (iid, why))
         for iid, why in res["failed"]:
@@ -637,12 +648,13 @@ def run(args):
         date = parse_date(args.date, "--date") if args.date else today
         name = args.name or next((r["name"] for r in rows if r["item_id"] == args.item_id), "")
         row = make_manual_row(args.item_id, args.price, name, kind, args.source, date,
-                              eur=args.eur, variant=args.variant)
+                              jpy=args.jpy, variant=args.variant)
         append_rows(path, [row])
         if args.json:
             print(json.dumps(row, indent=2, ensure_ascii=False))
         else:
-            print("added %s %s $%s (%s) to %s" % (row["date"], row["item_id"], row["price_usd"],
+            amt = ("\u00a5" + row["price_jpy"]) if row["price_jpy"] else ("$" + row["price_usd"])
+            print("added %s %s %s (%s) to %s" % (row["date"], row["item_id"], amt,
                                                  row["source"], path))
         return 0
 
@@ -669,8 +681,9 @@ def run(args):
     if args.cmd == "chart":
         pts = series(rows, args.item_id, args.source, args.days, today)
         name = next((r["name"] for r in rows if r["item_id"] == args.item_id and r["name"]), "")
-        title = args.title or "%s%s, USD" % (name + " " if name else "", "(" + args.item_id + ")")
-        svg = svg_chart(pts, title)
+        cur = series_currency(rows, args.item_id)
+        title = args.title or "%s%s, %s" % (name + " " if name else "", "(" + args.item_id + ")", cur.upper())
+        svg = svg_chart(pts, title, cur="\u00a5" if cur == "jpy" else "$")
         folder = os.path.dirname(args.svg)
         if folder:
             os.makedirs(folder, exist_ok=True)

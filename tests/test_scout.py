@@ -15,7 +15,7 @@ scout.RETRY_WAIT = 0
 
 HERE = os.path.join(FIX, "card-scout")
 EXAMPLE = os.path.join(ROOT, "card-scout", "drops.example.json")
-TODAY = datetime.date(2026, 12, 2)
+TODAY = datetime.date(2026, 12, 17)   # the JP drops.example.json was researched on 2026-12-17
 
 
 def fixture_get(calls):
@@ -101,6 +101,12 @@ class Sets(Base):
         res = json.loads(out)
         self.assertEqual(res["new"], ["OP-18"])
         self.assertEqual(res["sets"][0]["days"], -19)
+
+    def test_full_width_bracket_product_codes_parse(self):
+        dates = scout.release_dates(os.path.join(self.dir, "cache"))
+        self.assertEqual(dates.get("OP-18"), "2026-11-20")   # ASCII brackets on the boosters page
+        self.assertEqual(dates.get("PEB-01"), "2027-04-23")   # full-width 【】 on the JP others page
+        self.assertEqual(dates.get("ST-38"), "2026-12-18")
 
     def test_the_cache_saves_the_second_call(self):
         cache = os.path.join(self.dir, "cache")
@@ -197,7 +203,7 @@ class Score(unittest.TestCase):
         s, w, why, days = scout.score_drop(example_drop("op-19-booster-box"), TODAY)
         self.assertEqual(s, 20 + 20 + 10 + 15 + 15 + 10)
         self.assertTrue(w)
-        self.assertEqual(days, 66)
+        self.assertEqual(days, 72)   # 2027-02-27 minus 2026-12-17
         self.assertIn("+20 chase card $500.00", why)
         self.assertIn("+10 product: booster-box", why)
 
@@ -220,14 +226,15 @@ class Score(unittest.TestCase):
         d = {"product": "starter-deck", "confirmed": True,
              "signals": {"special_set": True, "chase_usd": 600, "preorders_sold_out": True,
                          "prior_premium_pct": 120}}
-        for release, ok in (("2027-02-06", True), ("2026-12-02", True), ("2026-12-01", False),
-                            ("2027-03-02", True), ("2027-03-03", False), ("", False)):
+        for release, ok in (("2027-02-21", True), ("2026-12-17", True), ("2026-12-16", False),
+                            ("2027-03-17", True), ("2027-03-18", False), ("", False)):
             d["release"] = release
             self.assertEqual(scout.score_drop(d, TODAY)[1], ok, release)
         self.assertEqual(scout.score_drop(d, TODAY, horizon_days=30)[1], False)
 
     def test_the_bar_comes_from_the_config(self):
-        ff = example_drop("op-18-starter-deck")
+        ff = {"product": "promo", "release": "2027-01-15", "confirmed": True,
+              "signals": {"chase_usd": 100, "prior_premium_pct": 30}}
         self.assertFalse(scout.score_drop(ff, TODAY)[1])
         self.assertTrue(scout.score_drop(ff, TODAY, worth_it_score=20)[1])
 
@@ -253,7 +260,7 @@ class Score(unittest.TestCase):
             ids = [d["id"] for d in res["drops"]]
             self.assertEqual(ids[0], "eb-06-booster-box")
             self.assertEqual(ids[1], "op-19-booster-box")
-            self.assertEqual(ids[-2:], ["op-18-booster-box", "op-19-premium-collection"])
+            self.assertEqual(ids[-2:], ["op-18-booster-box", "peb-01-premium-collection"])
             with open(os.path.join(tmp, "drops.json")) as fh:
                 saved = json.load(fh)
             self.assertEqual(saved["updated"], "2026-12-02")
@@ -285,7 +292,7 @@ class Example(unittest.TestCase):
             upcoming += days >= 0
         self.assertGreaterEqual(upcoming, 3)
         rumours = [d["id"] for d in data["drops"] if not d["confirmed"]]
-        self.assertEqual(rumours, ["op-19-premium-collection"])
+        self.assertEqual(rumours, ["peb-01-premium-collection"])
 
 
 if __name__ == "__main__":

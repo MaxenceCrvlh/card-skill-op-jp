@@ -182,7 +182,7 @@ def month_of(today):
 def money(x):
     x = float(x)
     s = "{:,.2f}".format(abs(x))
-    return ("-$" if x < -CENT else "$") + s
+    return ("-\u00a5" if x < -CENT else "\u00a5") + s
 
 
 def _key(row):

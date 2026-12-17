@@ -3,13 +3,13 @@ name: card-budget
 description: >-
   Budget Keeper. Never spends past your limit. Checks every planned One Piece
   TCG purchase against your own rules before anything is bought: a monthly
-  limit (buys minus refunds, sales tax included), a per-item max, a max
-  quantity per product, a reserve you keep back, pre-orders on or off, and a
-  blocked list. Keeps the ledger of buys, sales, fees, shipping and refunds,
-  and shows spent, remaining and profit to date. Use when the user says "set
-  my budget", "my limit is $300 a month", "can I afford this", "how much have
-  I spent", "log this buy", "am I up", or before /card-snipe or /card-resale
-  buys anything.
+  limit in yen (buys minus refunds, consumption tax included), a per-item
+  max, a max quantity per product, a reserve you keep back, pre-orders on or
+  off, and a blocked list. Keeps the ledger of buys, sales, Mercari fees,
+  postage and refunds, and shows spent, remaining and profit to date. Use
+  when the user says "set my budget", "my limit is ¥30,000 a month", "can I
+  afford this", "how much have I spent", "log this buy", "am I up", or before
+  /card-snipe or /card-resale buys anything.
 argument-hint: "[check | log | status]"
 ---
 
@@ -23,11 +23,11 @@ for that order: it is not shown to the user for a yes and nothing is bought.
 `${CLAUDE_SKILL_DIR}` below is this skill's folder (where this SKILL.md lives).
 
 ```bash
-python3 "${CLAUDE_SKILL_DIR}/budget.py" check --name "ST-38 Starter Deck" --qty 2 --price 11.99
-python3 "${CLAUDE_SKILL_DIR}/budget.py" check --name "..." --item-id sealed/op19-booster-box --qty 1 --price 119.99 --preorder
-python3 "${CLAUDE_SKILL_DIR}/budget.py" log buy --name "..." --item-id sealed/op19-booster-box --qty 2 --price 119.99 --amount 259.18 --store "GameStop"
-python3 "${CLAUDE_SKILL_DIR}/budget.py" log sell --name "..." --item-id OP01-120 --qty 1 --price 1532.80 --store eBay
-python3 "${CLAUDE_SKILL_DIR}/budget.py" log fee --name "eBay fees" --amount 203.50
+python3 "${CLAUDE_SKILL_DIR}/budget.py" check --name "ST-38 Starter Deck" --qty 2 --price 1199
+python3 "${CLAUDE_SKILL_DIR}/budget.py" check --name "..." --item-id sealed/op19-booster-box --qty 1 --price 11980 --preorder
+python3 "${CLAUDE_SKILL_DIR}/budget.py" log buy --name "..." --item-id sealed/op19-booster-box --qty 2 --price 11980 --amount 26356 --store "Amazon.co.jp"
+python3 "${CLAUDE_SKILL_DIR}/budget.py" log sell --name "..." --item-id OP01-120 --qty 1 --price 153280 --store "Mercari"
+python3 "${CLAUDE_SKILL_DIR}/budget.py" log fee --name "Mercari 販売手数料" --amount 15328
 python3 "${CLAUDE_SKILL_DIR}/budget.py" status
 ```
 
@@ -41,21 +41,23 @@ Every command takes `--dir` (the data folder, default `cards`), `--json` and
 | `cards/config.json` | the rules, in the `budget` section (start from `config.example.json` in this folder) |
 | `cards/ledger.csv` | every buy, sell, fee, ship and refund: `date,type,item_id,name,qty,unit_price,amount,store,note` |
 
-Amounts are always positive. A buy's amount is the total paid, tax included.
-A sell's amount is the gross sale price; fees and postage are their own rows.
+Amounts are always positive, in yen in the Japanese market. A buy's amount is
+the total paid, tax included. A sell's amount is the gross sale price; fees
+(Mercari's 10% 販売手数料 on the item price) and postage are their own rows.
 
 ## Step 1: set the rules once
 
 If `cards/config.json` does not exist, copy `config.example.json` from this
 folder to `cards/config.json`. Then ask the user for each budget value in
-plain words. Only money they can afford to lose.
+plain words, in yen. Only money they can afford to lose.
 
-- **monthly_limit**: the most they spend in one calendar month (default 300).
-- **per_item_max**: the most they pay for one unit, before tax (default 200).
+- **monthly_limit**: the most they spend in one calendar month (default 300; in the JP market set it in yen, e.g. 30000).
+- **per_item_max**: the most they pay for one unit, before tax (default 200; set in yen).
 - **max_qty_per_product**: the most units of one product in a month (default 2).
-- **reserve**: dollars of the monthly limit they always keep back (default 0).
-- **sales_tax_pct**: their local sales tax rate (default 8). It is only an
-  estimate for planning; the real checkout total replaces it at the yes.
+- **reserve**: yen of the monthly limit they always keep back (default 0).
+- **sales_tax_pct**: their tax rate (default 8). In Japan set it to 10 for the
+  消費税. It is only an estimate for planning; the real checkout total replaces
+  it at the yes.
 - **allow_preorders**: false if they never want to pay before release.
 - **blocked**: products they never buy, by item id (`sealed/...`) or by name
   ("booster box" blocks every name that contains "booster box").
@@ -66,7 +68,7 @@ A key the user leaves out uses the default, and the tool prints
 ## Step 2: check before anything is bought
 
 ```bash
-python3 "${CLAUDE_SKILL_DIR}/budget.py" check --name "..." --item-id sealed/... --qty 2 --price 11.99 --store "..."
+python3 "${CLAUDE_SKILL_DIR}/budget.py" check --name "..." --item-id sealed/... --qty 2 --price 1199 --store "..."
 ```
 
 | rule | blocks when |
@@ -90,12 +92,14 @@ change themselves.
 ## Step 3: log what happened
 
 - After a buy: card-snipe's `bought` logs it for you. A buy made outside the
-  pack: `log buy ... --amount <receipt total>`. US stores that carry One Piece
-  TCG include GameStop, Walmart, Target, Best Buy, Miniature Market and local
-  game stores; put the real store in `--store`.
-- After a sale: `log sell` with the gross price, then `log fee` for the
-  marketplace fees and `log ship` for the label (card-resale and card-ship do
-  this when they are used).
+  pack: `log buy ... --amount <receipt total>`. Stores that carry One Piece
+  TCG in Japan include Bandai Card Games Store, hobby shops and card shops,
+  Amazon.co.jp, Joshin, Bic Camera and suruga-ya; put the real store in
+  `--store`.
+- After a sale on Mercari: `log sell` with the gross price, then `log fee` for
+  the 10% 販売手数料 and `log ship` for the らくらくメルカリ便 label (card-resale
+  and card-ship do this when they are used: `resale.py fees --market mercari`,
+  `ship.py pack --marketplace mercari`).
 - A return: `log refund --amount <what came back>`.
 
 `log` records what already happened. It never blocks, but it warns when a buy
@@ -110,26 +114,25 @@ counted as profit or loss: it is only worth what it sells for.
 
 ## Example
 
-Planning two ST-38 Starter Decks ($11.99 MSRP each, release December 18,
-2026, per Bandai's official site:
-https://en.onepiece-cardgame.com/products/?subcategory=decks — check current)
-with the example config, on 2 December 2026:
+Planning two ST-38 Starter Decks (¥1,199 each, release per Bandai's official
+JAPANESE site: https://www.onepiece-cardgame.com/products/?subcategory=decks —
+check current) with the example config adjusted to yen, on 2 December 2026:
 
 ```
-PASS  2 x ST-38 Starter Deck at $11.99 each (GameStop)
-  total             $25.90 incl. 8% sales tax (estimate)
-  spent this month  $0.00 of $300.00 in December 2026
-  left after this   $274.10
+PASS  2 x ST-38 Starter Deck at ¥1,199 each (Amazon.co.jp)
+  total             ¥2,638 incl. 10% tax (estimate)
+  spent this month  ¥0 of ¥30,000 in December 2026
+  left after this   ¥27,362
 Within your budget. This is a rules check, not a yes: nothing is bought until you say yes.
 ```
 
 A third deck is blocked by the quantity rule:
 
 ```
-BLOCK  3 x ST-38 Starter Deck at $11.99 each (GameStop)
-  total             $38.85 incl. 8% sales tax (estimate)
-  spent this month  $0.00 of $300.00 in December 2026
-  left after this   $261.15
+BLOCK  3 x ST-38 Starter Deck at ¥1,199 each (Amazon.co.jp)
+  total             ¥3,957 incl. 10% tax (estimate)
+  spent this month  ¥0 of ¥30,000 in December 2026
+  left after this   ¥26,043
   - quantity: 3 is over your max of 2 per product
 Blocked. Nothing over your limits gets bought. Change the plan or, if you decide to, your rules.
 ```
@@ -156,10 +159,11 @@ bank details. A PASS only means the purchase may be shown to the user.
 
 - Not financial advice. This is arithmetic on the user's own numbers. Prices
   fall too, and sealed product does not always sell for more than it cost.
-- Sales tax here is an estimate from one rate in the config. The total on the
-  store's checkout screen is the one that counts.
+- The tax here is an estimate from one rate in the config (10% 消費税 in Japan).
+  The total on the store's checkout screen is the one that counts.
 - Nothing is bought or sold without the user's explicit yes in the chat for
   that exact order (item, quantity, store, total).
 - One Piece and the One Piece Card Game are trademarks of Eiichiro Oda /
   Shueisha / Toei Animation / Bandai Namco Entertainment. Not affiliated with
-  the OPTCG API, TCGplayer, eBay or any store named.
+  the OPTCG API, Mercari, suruga-ya, Japan Post, TCGplayer, eBay or any store
+  named.

@@ -9,7 +9,7 @@ your attention.
     python3 scout.py sets --since 2026-06-01       # every set released since a date
     python3 scout.py add --name "OP-19 Booster Box" --set "OP-19" \\
         --product booster-box --release 2027-04-23 --msrp 119.99 --confirmed \\
-        --source https://en.onepiece-cardgame.com/products/... \\
+        --source https://www.onepiece-cardgame.com/products/... \\
         --signal chase_usd=420 --signal limit_per_customer=2
     python3 scout.py score                         # score every drop, write it back, ranked table
     python3 scout.py score --json                  # the same as JSON
@@ -19,11 +19,11 @@ Common flags: --dir DIR (the data folder, default cards), --today YYYY-MM-DD
 
 Where the data comes from:
   - Known sets: the OPTCG API (https://optcgapi.com/api/allSets/). Free, no key.
-    Release dates come from Bandai's official English site
-    (https://en.onepiece-cardgame.com/products/), which prints a
+    Release dates come from Bandai's official Japanese site
+    (https://www.onepiece-cardgame.com/products/), which prints a
     "Release Date" for every product. Responses are cached in cards/cache/ for
     7 days.
-  - Upcoming drops: research. Official sources first (en.onepiece-cardgame.com
+  - Upcoming drops: research. Official sources first (www.onepiece-cardgame.com
     news and products pages, retailer pre-order pages), then community news.
     Every drop needs a source URL. A drop stays "confirmed": false (a rumour)
     until an official or retailer page shows it.
@@ -69,7 +69,7 @@ import urllib.parse
 import urllib.request
 
 API = "https://optcgapi.com/api"
-SITE = "https://en.onepiece-cardgame.com"
+SITE = "https://www.onepiece-cardgame.com"
 UA = "card-skill-op/1.0 (+https://github.com/MaxenceCrvlh/card-skill-op)"
 TIMEOUT = 20
 PAUSE = 0.6          # seconds between network calls (the API is a personal VPS: be polite)
@@ -260,13 +260,13 @@ def release_dates(cache_dir, refresh=False):
     """{product code like "OP-18": "2026-11-20"} from Bandai's official products
     pages (each product block carries a [CODE] and a Release Date)."""
     out = {}
-    for sub in ("boosters", "decks", "other"):
+    for sub in ("boosters", "decks", "others"):
         try:
             html = fetch_text("%s/products/?subcategory=%s" % (SITE, sub), cache_dir, SET_TTL,
                               refresh)
         except ScoutError:
             continue
-        for m in re.finditer(r"\[([A-Za-z]+-?[0-9A-Za-z-]+)\](.*?)(?=\[|$)", html, re.S):
+        for m in re.finditer(r"[\[\u3010]([A-Za-z]+-?[0-9A-Za-z-]+)[\]\u3011](.*?)(?=[\[\u3010]|$)", html, re.S):
             code = m.group(1).upper()
             dm = re.search(r'datetime="(\d{4}-\d{2}-\d{2})"', m.group(2))
             if dm and code not in out:
@@ -320,7 +320,7 @@ def mark_new(sets, seen, today):
 
 def render_sets(sets, new, first_run):
     lines = ["One Piece TCG sets on the OPTCG API, newest first (release dates from "
-             "en.onepiece-cardgame.com/products)", ""]
+             "www.onepiece-cardgame.com/products (JP schedule))", ""]
     lines.append("  %-4s %-11s %-40s %s" % ("", "id", "name", "released"))
     for s in sets:
         flag = "NEW" if s.get("new") else ""
@@ -337,7 +337,7 @@ def render_sets(sets, new, first_run):
     else:
         lines.append("No new sets since last time.")
     lines.append("Upcoming products are not on the API: research them on "
-                 "en.onepiece-cardgame.com/news and /products, and add them with `scout.py add`.")
+                 "www.onepiece-cardgame.com/news and /products, and add them with `scout.py add`.")
     return "\n".join(lines) + "\n"
 
 

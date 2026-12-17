@@ -460,7 +460,7 @@ PRICE_BANDS = [
 
 def money(x):
     s = "{:,.2f}".format(float(x))
-    return "$" + (s[:-3] if s.endswith(".00") else s)
+    return "\u00a5" + (s[:-3] if s.endswith(".00") else s)
 
 
 def _f(x):

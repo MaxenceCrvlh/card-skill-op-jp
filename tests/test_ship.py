@@ -32,7 +32,7 @@ def run(args):
 
 class Rules(unittest.TestCase):
     def test_rules_cite_their_sources(self):
-        self.assertEqual(RULES["checked"], "2026-12-02")
+        self.assertEqual(RULES["checked"], "2026-12-17")
         env = RULES["ebay"]["standard_envelope"]
         self.assertEqual((env["max_item_price"], env["max_weight_oz"], env["max_toploader_cards"]), (20, 3, 2))
         self.assertFalse(env["graded_allowed"])
@@ -42,6 +42,12 @@ class Rules(unittest.TestCase):
         for src in (env["source"], RULES["ebay"]["signature_source"], RULES["tcgplayer"]["source"]):
             self.assertTrue(src.startswith("https://"), src)
         self.assertEqual(RULES["ebay"]["check"], "check current")
+        jp = RULES["japanpost"]
+        self.assertEqual(jp["signature_from"], 30000)
+        self.assertEqual(jp["teikeigai_max_oz"], 1.7)
+        self.assertTrue(jp["source"].startswith("https://www.post.japanpost.jp"), jp["source"])
+        for key in ("teikeigai_rule", "letter_pack_light", "letter_pack_plus", "yupack", "signature_rule"):
+            self.assertIn(key, jp)
 
 
 class Method(unittest.TestCase):
@@ -51,14 +57,14 @@ class Method(unittest.TestCase):
         self.assertTrue(r["tracking"])
         self.assertFalse(r["signature"])
         self.assertEqual(r["label_weight"], "1 oz")
-        self.assertIn("$0.82", " ".join(r["notes"]))
+        self.assertIn("\u00a50.82", " ".join(r["notes"]))
 
     def test_the_20_dollar_line(self):
         self.assertTrue(choose(20)["envelope"])
         r = choose(20.01)
         self.assertFalse(r["envelope"])
         self.assertIn("bubble mailer", r["method"])
-        self.assertIn("over the $20 item price limit", " ".join(r["notes"]))
+        self.assertIn("over the \u00a520 item price limit", " ".join(r["notes"]))
 
     def test_graded_and_three_cards_never_use_the_envelope(self):
         self.assertFalse(choose(15, graded=True)["envelope"])
@@ -83,11 +89,31 @@ class Method(unittest.TestCase):
         self.assertIn("recommends", " ".join(r["why"]))
         self.assertIn("tracked packing slip", r["method"])
         r = choose(60, marketplace="tcgplayer")
-        self.assertIn("requires it over $49.99", " ".join(r["why"]))
+        self.assertIn("requires it over \u00a549.99", " ".join(r["why"]))
         self.assertIn("bubble mailer", r["method"])
         self.assertFalse(r["signature"])
         self.assertTrue(choose(250, marketplace="tcgplayer")["signature"])
         self.assertFalse(choose(249.99, marketplace="tcgplayer")["signature"])
+
+    def test_mercari_ships_with_japanpost(self):
+        r = choose(15000, marketplace="mercari")
+        self.assertIn("定形外郵便 (teikeigai) with tracking (特定記録)", r["method"])
+        self.assertTrue(r["tracking"])
+        self.assertFalse(r["signature"])
+        self.assertFalse(r["envelope"])
+        self.assertTrue(any("特定記録 label" in c for c in r["checklist"]))
+        r = choose(35000, marketplace="mercari")     # from \u00a530,000 add 簡易書留
+        self.assertTrue(r["signature"])
+        self.assertIn("簡易書留", r["method"])
+        self.assertIn("レターパック", r["method"])
+        self.assertIn("\u00a530,000", " ".join(r["why"]))
+        self.assertFalse(choose(29999.99, marketplace="mercari")["signature"])
+        r = choose(500, kind="sealed", product="booster-box", marketplace="mercari")
+        self.assertIn("ゆうパック", r["method"])
+        r = choose(800, marketplace="mercari", graded=True)
+        self.assertIn("レターパック", r["method"])
+        with self.assertRaises(ship.ShipError):
+            choose(10, marketplace="rakuten")
 
     def test_sealed_product_is_boxed(self):
         r = choose(77.52, kind="sealed", product="etb")

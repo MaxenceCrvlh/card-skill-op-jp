@@ -1,17 +1,17 @@
 {
-  "_note": "Real One Piece Card Game products, researched 2026-12-02 from the source URL on each drop (Bandai official English site, en.onepiece-cardgame.com). Dates, prices and limits change: open each source again before you rely on it. Copy to cards/drops.json, then run scout.py score.",
-  "updated": "2026-12-02",
+  "_note": "Real One Piece Card Game products for the Japanese market, researched 2026-12-17 from the source URL on each drop (Bandai's official Japanese site, www.onepiece-cardgame.com). JP dates run ahead of the English site. Dates, prices and limits change: open each source again before you rely on it. Copy to cards/drops.json, then run scout.py score.",
+  "updated": "2026-12-17",
   "drops": [
     {
       "id": "op-19-booster-box",
       "name": "OP-19 Booster Box",
       "set": "OP-19",
       "product": "booster-box",
-      "release": "2027-02-06",
-      "release_time": "2027-02-06T09:00:00-05:00",
+      "release": "2027-02-27",
+      "release_time": "2027-02-27T09:00:00+09:00",
       "msrp": 119.99,
       "confirmed": true,
-      "source": "https://en.onepiece-cardgame.com/products/?subcategory=boosters",
+      "source": "https://www.onepiece-cardgame.com/products/?subcategory=boosters",
       "signals": {
         "special_set": true,
         "chase_usd": 500,
@@ -20,7 +20,7 @@
         "preorders_sold_out": true,
         "prior_premium_pct": 60
       },
-      "note": "Release date 2027-02-06 from the official product listing; chase card price from /card-rarity on OP-05.",
+      "note": "JP release date 2027-02-27 from the official Japanese product listing 【OP-19】 <time datetime=\"2027-02-27\"> (the English site says 2027-03-05); chase card reference price from /card-rarity on OP-05.",
       "score": 90,
       "worth_it": true,
       "why": [
@@ -37,11 +37,11 @@
       "name": "EB-06 Extra Booster Box",
       "set": "EB-06",
       "product": "booster-box",
-      "release": "2027-01-29",
+      "release": "2027-01-30",
       "release_time": "",
       "msrp": 109.99,
       "confirmed": true,
-      "source": "https://en.onepiece-cardgame.com/products/?subcategory=boosters",
+      "source": "https://www.onepiece-cardgame.com/products/?subcategory=boosters",
       "signals": {
         "special_set": true,
         "chase_usd": 900,
@@ -50,6 +50,7 @@
         "preorders_sold_out": true,
         "prior_premium_pct": 120
       },
+      "note": "JP release date 2027-01-30 from the official Japanese product listing 【EB-06】.",
       "score": 100,
       "worth_it": true,
       "why": [
@@ -63,43 +64,15 @@
       ]
     },
     {
-      "id": "op-18-starter-deck",
-      "name": "OP-18 Starter Deck",
-      "set": "OP-18",
-      "product": "starter-deck",
-      "release": "2027-01-15",
-      "release_time": "",
-      "msrp": 11.99,
-      "confirmed": true,
-      "source": "https://en.onepiece-cardgame.com/products/?subcategory=decks",
-      "signals": {
-        "special_set": false,
-        "chase_usd": 50,
-        "exclusive": false,
-        "limit_per_customer": 4,
-        "preorders_sold_out": false,
-        "prior_premium_pct": 25
-      },
-      "score": 28,
-      "worth_it": false,
-      "why": [
-        "+5 chase card $50.00",
-        "+5 limit 4 per customer",
-        "+10 comparable product sells 25% over MSRP",
-        "+8 product: starter-deck",
-        "under the 75-point bar"
-      ]
-    },
-    {
-      "id": "op-19-premium-collection",
-      "name": "OP-19 Premium Card Collection",
-      "set": "OP-19",
+      "id": "peb-01-premium-collection",
+      "name": "PEB-01 Premium Card Collection",
+      "set": "PEB-01",
       "product": "collection",
-      "release": "2027-03-05",
+      "release": "2027-04-24",
       "release_time": "",
       "msrp": 49.99,
       "confirmed": false,
-      "source": "https://en.onepiece-cardgame.com/products/?subcategory=boosters",
+      "source": "https://www.onepiece-cardgame.com/news/",
       "signals": {
         "special_set": false,
         "chase_usd": 200,
@@ -108,7 +81,7 @@
         "preorders_sold_out": false,
         "prior_premium_pct": null
       },
-      "note": "Rumour until an official or retailer page shows it.",
+      "note": "JP release date 2027-04-24 announced on the official Japanese news page; rumour for store stock until a retailer page shows it.",
       "score": 25,
       "worth_it": false,
       "why": [
@@ -116,7 +89,7 @@
         "+10 exclusive to one store",
         "+5 product: collection",
         "-5 rumour: not confirmed",
-        "not worth_it: 93 days out, past the 90-day horizon"
+        "not worth_it: 128 days out, past the 90-day horizon"
       ]
     },
     {
@@ -124,11 +97,11 @@
       "name": "OP-18 Booster Box",
       "set": "OP-18",
       "product": "booster-box",
-      "release": "2026-11-20",
+      "release": "2026-11-21",
       "release_time": "",
       "msrp": 119.99,
       "confirmed": true,
-      "source": "https://en.onepiece-cardgame.com/products/?subcategory=boosters",
+      "source": "https://www.onepiece-cardgame.com/products/?subcategory=boosters",
       "signals": {
         "special_set": false,
         "chase_usd": 300,
@@ -137,14 +110,14 @@
         "preorders_sold_out": false,
         "prior_premium_pct": 30
       },
-      "note": "Already released 2026-11-20; kept as the comparable drop for prior_premium_pct.",
+      "note": "Already released in Japan on 2026-11-21 (English site: 2026-11-20); kept as the comparable drop for prior_premium_pct. JP resale read on Mercari sold: median ¥12,800 on 2026-12-16.",
       "score": 35,
       "worth_it": false,
       "why": [
         "+15 chase card $300.00",
         "+10 comparable product sells 30% over MSRP",
         "+10 product: booster-box",
-        "not worth_it: released 12 days ago: in stores now (track it with /card-price)"
+        "not worth_it: released 26 days ago: in stores now (track it with /card-price)"
       ]
     }
   ]

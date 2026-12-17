@@ -110,7 +110,7 @@ class Plan(Base):
         self.assertEqual(self.order("o-2027-01-29-2")["status"], "ready")  # 214.92 of 300
         code, out, _ = self.run_cli(plan_args(extra=["--price", "40"]))
         self.assertEqual(code, 1)
-        self.assertIn("monthly limit: $214.92 spent in January 2027", out)
+        self.assertIn("monthly limit: \u00a5214.92 spent in January 2027", out)
 
     def test_replanning_updates_the_same_order_and_clears_a_yes(self):
         self.run_cli(PLAN)

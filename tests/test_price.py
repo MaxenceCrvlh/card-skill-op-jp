@@ -42,9 +42,9 @@ def run(*argv):
     return code, out.getvalue(), err.getvalue()
 
 
-def row(date, iid, usd, source="optcg-market", name="", eur=""):
+def row(date, iid, usd, source="optcg-market", name="", jpy=""):
     return {"date": date, "item_id": iid, "name": name, "kind": "card", "variant": "parallel",
-            "source": source, "price_usd": "" if usd is None else str(usd), "price_eur": eur}
+            "source": source, "price_usd": "" if usd is None else str(usd), "price_jpy": jpy}
 
 
 class Base(unittest.TestCase):
@@ -108,7 +108,7 @@ class Update(Base):
         self.assertEqual([r["item_id"] for r in rows], ["OP01-121", "OP01-060"])
         self.assertEqual(rows[0], {"date": "2026-12-02", "item_id": "OP01-121", "name": "Yamato (Parallel)",
                                    "kind": "card", "variant": "parallel", "source": "optcg-market",
-                                   "price_usd": "100.13", "price_eur": ""})
+                                   "price_usd": "100.13", "price_jpy": ""})
         self.assertEqual(rows[1]["variant"], "parallel")
         self.assertEqual(rows[1]["price_usd"], "200.90")
         code, out, _ = run("update", "OP01-121", "--dir", self.dir, "--today", "2026-12-02")
@@ -173,9 +173,21 @@ class Manual(Base):
         self.assertEqual(self.rows()[0], {"date": "2026-12-02", "item_id": "sealed/op18-booster-box",
                                           "name": "OP-18 Booster Box", "kind": "sealed",
                                           "variant": "", "source": "ebay-sold", "price_usd": "77.52",
-                                          "price_eur": ""})
+                                          "price_jpy": ""})
         run("add", "sealed/op18-booster-box", "80", "--date", "2026-12-01", "--dir", self.dir)
         self.assertEqual(self.rows()[1]["name"], "OP-18 Booster Box")
+
+    def test_add_a_jpy_price_lands_in_price_jpy(self):
+        code, out, _ = run("add", "OP01-121", "--jpy", "15000", "--name", "Yamato (Parallel)",
+                           "--source", "mercari-sold", "--dir", self.dir, "--today", "2026-12-02")
+        self.assertEqual(code, 0)
+        self.assertEqual(self.rows()[0], {"date": "2026-12-02", "item_id": "OP01-121",
+                                          "name": "Yamato (Parallel)", "kind": "card",
+                                          "variant": "", "source": "mercari-sold",
+                                          "price_usd": "", "price_jpy": "15000"})
+        code, _, err = run("add", "OP01-121", "--jpy", "0", "--dir", self.dir)
+        self.assertEqual(code, 1)
+        self.assertIn("--jpy must be above 0", err)
 
     def test_add_checks_its_input(self):
         for args, msg in ((["op18-booster-box", "70", "--kind", "sealed"], "sealed/<slug>"),
@@ -188,11 +200,25 @@ class Manual(Base):
 
 class History(unittest.TestCase):
     ROWS = [row("2026-11-01", "a", 100), row("2026-11-20", "a", 80), row("2026-11-25", "a", 90),
-            row("2026-11-25", "a", 110, source="ebay-sold"), row("2026-11-26", "a", None, eur="5"),
+            row("2026-11-25", "a", 110, source="ebay-sold"), row("2026-11-26", "a", None),
             row("2026-12-02", "a", 120), row("2026-11-25", "b", 10), row("2026-12-02", "b", 9),
             row("2026-12-01", "c", 3)]
 
-    def test_series_averages_a_day_and_skips_euro_only_rows(self):
+    def test_series_currency_is_jpy_only_when_the_item_has_yen_rows(self):
+        self.assertEqual(prices.series_currency(self.ROWS, "a"), "usd")
+        self.assertEqual(prices.series_currency(self.ROWS, "b"), "usd")
+        yen = self.ROWS + [row("2026-12-02", "a", None, jpy="15000")]
+        self.assertEqual(prices.series_currency(yen, "a"), "jpy")
+        self.assertEqual(prices.series_currency(yen, "b"), "usd")
+
+    def test_yen_rows_win_over_usd_rows_for_the_same_item(self):
+        yen = [row("2026-11-01", "x", 100), row("2026-11-20", "x", 80, jpy="15000"),
+               row("2026-12-02", "x", 120, jpy="18000")]
+        self.assertEqual(prices.series(yen, "x"), [("2026-11-20", 15000.0), ("2026-12-02", 18000.0)])
+        self.assertEqual(prices.series(self.ROWS, "a"), [("2026-11-01", 100.0), ("2026-11-20", 80.0),
+                                                         ("2026-11-25", 100.0), ("2026-12-02", 120.0)])
+
+    def test_series_averages_a_day_and_skips_priceless_rows(self):
         pts = prices.series(self.ROWS, "a")
         self.assertEqual(pts, [("2026-11-01", 100.0), ("2026-11-20", 80.0), ("2026-11-25", 100.0),
                                ("2026-12-02", 120.0)])
@@ -238,7 +264,7 @@ class Chart(unittest.TestCase):
         ns = "{http://www.w3.org/2000/svg}"
         texts = [t.text for t in root.iter(ns + "text")]
         self.assertIn("OP-18 Booster Box & more", texts)
-        for label in ("$100", "$600", "2026-10-01", "2026-11-02", "2026-12-02", "$140.45"):
+        for label in ("\u00a5100", "\u00a5600", "2026-10-01", "2026-11-02", "2026-12-02", "\u00a5140.45"):
             self.assertIn(label, texts)
         paths = list(root.iter(ns + "path"))
         self.assertEqual(len(paths), 1)

@@ -1,18 +1,18 @@
 {
   "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
-  "name": "card-skill-op",
-  "description": "The Card skill pack for Claude — One Piece TCG edition",
+  "name": "card-skill-op-jp",
+  "description": "The Card skill pack for Claude — One Piece TCG Japan edition",
   "owner": {
     "name": "MaxenceCrvlh",
     "url": "https://github.com/MaxenceCrvlh"
   },
   "plugins": [
     {
-      "name": "card-skill-op",
-      "description": "Eleven Claude skills for One Piece Card Game cards: find the rarest upcoming drops, check where they're in stock, line up the order on release, budget, track prices, spot chase cards, keep your collection, check fakes, predict grades, resell at the peak and ship every sale.",
+      "name": "card-skill-op-jp",
+      "description": "Eleven Claude skills for the One Piece Card Game in Japan: find the rarest upcoming drops on Bandai's Japanese site, check where they're in stock (Bandai Card Games Store, Amazon.co.jp, Joshin, Bic Camera, suruga-ya), line up the order on release, budget, track USD reference and yen prices, spot chase cards, keep your collection, check fakes, predict grades, resell at the peak on Mercari and ship every sale with Japan Post.",
       "source": "./",
       "category": "productivity",
-      "homepage": "https://github.com/MaxenceCrvlh/card-skill-op"
+      "homepage": "https://github.com/MaxenceCrvlh/card-skill-op-jp"
     }
   ]
 }

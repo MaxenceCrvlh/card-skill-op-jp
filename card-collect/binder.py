@@ -151,7 +151,7 @@ def money(x, signed=False):
     x = float(x)
     sign = "-" if x < -0.004 else ("+" if signed and x > 0.004 else "")
     s = "{:,.2f}".format(abs(x))
-    return sign + "$" + (s[:-3] if s.endswith(".00") else s)
+    return sign + "\u00a5" + (s[:-3] if s.endswith(".00") else s)
 
 
 def pct(x):
@@ -265,7 +265,7 @@ def new_row(item_id, qty, cost, today, name="", kind="", set_name="", variant=""
 def read_prices(path):
     rows = []
     for r in read_csv(path):
-        p = num(r.get("price_usd"), None)
+        p = num(r.get("price_jpy"), None) or num(r.get("price_usd"), None)
         if p is None or p <= 0:
             continue
         try:

@@ -212,7 +212,7 @@ class Cli(unittest.TestCase):
     def test_value_top_list_export(self):
         code, out, _ = run(["--dir", self.d, "--today", "2026-12-02", "value"])
         self.assertEqual(code, 0)
-        self.assertIn("cost $1,520.30, value $1,505.54, gain -$14.76 (-1.0%)", out)
+        self.assertIn("cost \u00a51,520.30, value \u00a51,505.54, gain -\u00a514.76 (-1.0%)", out)
         self.assertIn("Not financial advice", out)
         code, out, _ = run(["--dir", self.d, "--json", "top", "2"])
         self.assertEqual([x["item_id"] for x in json.loads(out)], ["OP01-120", "sealed/op18-booster-box"])

@@ -181,7 +181,7 @@ class Cli(unittest.TestCase):
                             "--today", "2027-01-29"])
         self.assertEqual(code, 0)
         self.assertIn("PASS  2 x Pokémon Day 2027 Collection", out)
-        self.assertIn("$32.38 incl. 8% sales tax", out)
+        self.assertIn("\u00a532.38 incl. 8% sales tax", out)
         code, out, _ = run(["check", "--dir", self.d, "--name", DAY["name"], "--qty", "3", "--price", "14.99",
                             "--today", "2027-01-29", "--json"])
         self.assertEqual(code, 1)
@@ -194,7 +194,7 @@ class Cli(unittest.TestCase):
         self.assertIn("estimated 8% sales tax", out)
         code, out, _ = run(["log", "buy", "--dir", self.d, "--name", "Booster Box", "--amount", "174.57",
                             "--store", "Example", "--date", "2026-12-03"])
-        self.assertIn("WARNING: this month is now over your $300.00 limit", out)
+        self.assertIn("WARNING: this month is now over your \u00a5300.00 limit", out)
         rows = budget.read_ledger(os.path.join(self.d, "ledger.csv"))
         self.assertEqual([r["amount"] for r in rows], [174.57, 174.57])
         with open(os.path.join(self.d, "ledger.csv"), encoding="utf-8") as fh:
@@ -209,8 +209,8 @@ class Cli(unittest.TestCase):
         shutil.copy(LEDGER, os.path.join(self.d, "ledger.csv"))
         code, out, _ = run(["status", "--dir", self.d, "--today", "2026-12-02"])
         self.assertEqual(code, 0)
-        self.assertIn("spent this month   $23.75 of $300.00", out)
-        self.assertIn("profit on sold     $14.52", out)
+        self.assertIn("spent this month   \u00a523.75 of \u00a5300.00", out)
+        self.assertIn("profit on sold     \u00a514.52", out)
         self.assertIn("Not financial advice", out)
 
 

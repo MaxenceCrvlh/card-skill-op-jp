@@ -49,7 +49,7 @@ SHIP_FIELDS = ["sold_on", "item_id", "name", "order_ref", "value", "method", "si
                "tracking", "shipped_on", "status"]
 LEDGER_FIELDS = ["date", "type", "item_id", "name", "qty", "unit_price", "amount", "store", "note"]
 PRODUCTS = ["booster-box", "etb", "bundle", "collection", "tin", "blister", "pack", "other"]
-MARKETS = {"ebay": "eBay", "tcgplayer": "TCGplayer"}
+MARKETS = {"ebay": "eBay", "tcgplayer": "TCGplayer", "mercari": "Mercari (JP, らくらくメルカリ便)"}
 DEFAULTS = {"handling_days": 2, "marketplace": "ebay"}
 
 
@@ -63,7 +63,7 @@ def money(x):
     x = float(x)
     sign = "-" if x < -0.004 else ""
     s = "{:,.2f}".format(abs(x))
-    return sign + "$" + (s[:-3] if s.endswith(".00") else s)
+    return sign + "\u00a5" + (s[:-3] if s.endswith(".00") else s)
 
 
 def parse_date(s, what="date"):
@@ -175,7 +175,7 @@ def choose(value, kind="card", product="", graded=False, cards=1, marketplace="e
     if kind not in ("card", "sealed"):
         raise ShipError("kind must be card or sealed")
     if marketplace not in MARKETS:
-        raise ShipError("marketplace must be ebay or tcgplayer")
+        raise ShipError("marketplace must be ebay, tcgplayer or mercari")
     if kind == "sealed" and not product:
         product = "other"
     if kind == "sealed" and product not in PRODUCTS:
@@ -201,6 +201,45 @@ def choose(value, kind="card", product="", graded=False, cards=1, marketplace="e
         box = w.get("double_box", 14) if product == "booster-box" else w.get("box_and_padding", 8)
         mailer_oz = w.get(product, w.get("other", 16)) + box
 
+    jp = rules.get("japanpost", {})
+    if marketplace == "mercari":
+        sig_from = float(jp.get("signature_from", 30000))
+        signature = value >= sig_from - 1e-9
+        if signature:
+            why.append("書留/簡易書留: high-value card, protect against non-delivery claims (Mercari/ゆうパック) at %s or more"
+                       % money(sig_from))
+        if kind == "card" and not graded and not signature and cards <= 2 and env_oz < float(jp.get("teikeigai_max_oz", 1.7)):
+            method = "定形外郵便 (teikeigai) with tracking (特定記録)"
+            oz = env_oz
+            tracking = True
+            checklist = ["penny sleeve", "toploader", "team bag over the toploader (no tape on the card or sleeve)",
+                         "cardboard stiffener", "plain envelope, under the size/weight limit",
+                         "特定記録 label (tracking)"]
+            why.insert(0, "cheap raw card in a toploader: fits 定形外郵便 with 特定記録")
+        elif kind == "card":
+            method = "レターパックライト or レターパックプラス (tracked, insured)"
+            oz = mailer_oz
+            tracking = True
+            checklist = (["the slab in a slab bag, cardboard both sides, bubble mailer"] if graded else
+                         ["penny sleeve", "toploader", "team bag", "cardboard both sides", "bubble mailer"])
+            why.append("tracked letter pack (レターパック) for a card")
+        else:
+            method = "ゆうパック (tracked, insured up to the declared value)"
+            oz = mailer_oz
+            tracking = True
+            checklist = ["leave the factory seal on", "bubble wrap, corners covered", "box with padding so nothing moves",
+                         "packing slip inside"]
+            why.append("sealed product: ゆうパック with declared value")
+        if signature:
+            method += ", 簡易書留"
+            checklist.append("簡易書留 added to the label")
+        checklist.append("no value written on the outside")
+        return {"marketplace": marketplace, "value": round(value, 2), "kind": kind, "product": product,
+                "graded": bool(graded), "cards": cards, "method": method, "tracking": tracking,
+                "signature": signature, "envelope": False, "weight_oz": round(oz, 1),
+                "label_weight": _label_weight(oz), "checklist": list(checklist), "why": why, "notes": notes,
+                "insurance": "ゆうパック/レターパック include insurance; declare the value",
+                "rules_checked": rules.get("checked", "")}
     if marketplace == "ebay":
         sig_from = float(eb.get("signature_from", 750))
         signature = value >= sig_from - 1e-9

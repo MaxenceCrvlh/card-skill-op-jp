@@ -101,7 +101,7 @@ class PeakRule(unittest.TestCase):
         res = resale.peak_check(umbreon_points(D(2026, 11, 17)), 760, S, D(2026, 11, 17), D(2026, 4, 18))
         self.assertEqual(res["action"], "HOLD")
         self.assertLess(res["fall_pct"], 8)
-        self.assertIn("$1,117.34", " ".join(res["reasons"]))
+        self.assertIn("\u00a51,117.34", " ".join(res["reasons"]))
 
     def test_it_never_sells_under_the_floor(self):
         res = resale.peak_check(umbreon_points(), 1000, S, D(2026, 12, 7), D(2026, 4, 18))
@@ -126,10 +126,10 @@ class PeakRule(unittest.TestCase):
         res = resale.peak_check(pts, 60, S, D(2026, 12, 7), D(2026, 11, 6))
         self.assertEqual(res["action"], "HOLD")
         self.assertEqual(res["floor"], 78)
-        self.assertIn("has to reach $84.78", " ".join(res["reasons"]))
+        self.assertIn("has to reach \u00a584.78", " ".join(res["reasons"]))
         ok = resale.peak_check(pts, 53.99, S, D(2026, 12, 7), D(2026, 11, 6))
         self.assertEqual(ok["trigger"], 71.32)
-        self.assertIn("falls to $71.32", " ".join(ok["reasons"]))
+        self.assertIn("falls to \u00a571.32", " ".join(ok["reasons"]))
 
     def test_max_hold_days_and_stale_prices_are_flagged(self):
         res = resale.peak_item(collection(), prices(), "sv08.5-167", S, D(2026, 12, 7))
@@ -188,10 +188,25 @@ class Fees(unittest.TestCase):
         self.assertEqual(resale.fee_calc(100, "tcgplayer")["fees"], 13.55)
         self.assertEqual(resale.fee_calc(1000, "tcgplayer", qty=2)["lines"][0]["usd"], 150.0)
 
+    def test_mercari_takes_ten_percent_of_the_item_price_only(self):
+        r = resale.fee_calc(1000, "mercari")
+        self.assertEqual(r["fees"], 100.0)
+        self.assertEqual(r["net"], 900.0)
+        self.assertEqual(r["fee_base"], 1000.0)          # commission base: item price, not shipping
+        self.assertEqual(r["fees_pct"], 10.0)
+        self.assertEqual(r["lines"][0]["what"],
+                         "Mercari commission, 10% of the item price (shipping is separate via らくらくメルカリ便)")
+        self.assertEqual(r["checked"], "2026-12-17")
+        self.assertEqual(r["source"], "https://www.mercari.com/jp/help_center/article/")
+        r = resale.fee_calc(15000, "mercari", qty=2, shipping=500)
+        self.assertEqual((r["fee_base"], r["fees"], r["net"]), (30000.0, 3000.0, 27000.0))
+        with self.assertRaises(resale.ResaleError):
+            resale.fee_calc(100, "rakuten")
+
     def test_fees_file_cites_its_sources(self):
         t = resale.load_fees()
-        self.assertEqual(t["checked"], "2026-12-02")
-        for m in ("ebay", "tcgplayer"):
+        self.assertEqual(t["checked"], "2026-12-17")
+        for m in ("ebay", "tcgplayer", "mercari"):
             self.assertTrue(t[m]["source"].startswith("https://"), m)
             self.assertEqual(t[m]["check"], "check current")
 
