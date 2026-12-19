@@ -1,4 +1,4 @@
-Collection value, 2026-12-18 (latest price per item from cards/prices.csv)
+Collection value, 2026-12-19 (latest price per item from cards/prices.csv)
 
 No priced items yet.
 
